@@ -38,6 +38,17 @@ const fs = require('fs');
 const path = require('path');
 const { marked } = require('marked');
 
+// Posts are drafted by a model before Tim approves them. Raw HTML in the
+// Markdown is shown as text, never executed: a stray <script> or onerror=
+// must not run on pawstructions.com, where the app's session lives.
+marked.use({
+  renderer: {
+    html({ text }) {
+      return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    },
+  },
+});
+
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
 const BLOG_SRC = path.join(ROOT, 'content', 'blog');
@@ -214,7 +225,7 @@ const FONTS =
   '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">';
 
 const CSS = `
-:root{--navy:#1E3A5F;--teal:#4A7D90;--teal-light:#5B95A8;--cream:#FAF6EA;--cream-deep:#F5EDD6;--paper:#FEFDF9;--ink:#243447;--muted:#5C6B7A;--line:#E8DFC6}
+:root{--navy:#1E3A5F;--teal:#3C6779;--teal-light:#5B95A8;--cream:#FAF6EA;--cream-deep:#F5EDD6;--paper:#FEFDF9;--ink:#243447;--muted:#5C6B7A;--line:#E8DFC6}
 .pp *{box-sizing:border-box}
 .pp{font-family:'Source Sans 3',system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--cream);line-height:1.65;font-size:18px;margin:0}
 .pp a{color:var(--teal)}
@@ -278,8 +289,18 @@ const FOOTER = `
 // ---------------------------------------------------------------------------
 // Public app pages
 
+// index.html is overwritten below, so the untouched export is kept outside
+// dist/ for re-runs (node scripts/build-site.js on its own, e.g. after editing
+// a post).
+const SHELL_CACHE = path.join(ROOT, 'node_modules', '.cache', 'pawstructions-app-shell.html');
 if (!fs.existsSync(path.join(DIST, 'index.html'))) fail('dist/index.html not found; run the web export first.');
-const SHELL = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+let SHELL = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+if (SHELL.includes('<div id="root"></div>')) {
+  fs.mkdirSync(path.dirname(SHELL_CACHE), { recursive: true });
+  fs.writeFileSync(SHELL_CACHE, SHELL);
+} else if (fs.existsSync(SHELL_CACHE)) {
+  SHELL = fs.readFileSync(SHELL_CACHE, 'utf8');
+}
 if (!SHELL.includes('<div id="root"></div>')) fail('dist/index.html has no empty #root; unexpected export output.');
 if (!SHELL.includes('<title>Pawstructions</title>')) fail('dist/index.html title changed; update build-site.js.');
 
