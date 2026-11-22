@@ -479,16 +479,66 @@ a preference matrix — the current single on/off toggle is enough for two event
 
 ## 3. Growth
 
-### [ ] Social presence and community
-Mirror the MouseTech Studios setup: n8n workflows that draft posts and publish to Facebook,
-Instagram and Pinterest. Pawstructions is visual (pets) and evergreen (care advice), which
-suits Instagram and Pinterest especially.
-Simplest viable plan:
-1. Pick two platforms, not four — Instagram and Pinterest.
-2. One content pillar to start: practical pet-sitting prep tips.
-3. n8n on a weekly cron: draft → human review queue → publish.
-4. Every post links back to a free guide-template page on the site.
-Defer a real "community" (forum, groups) until there is an audience to host.
+### [~] Blog + Facebook content engine — PLANNED 2026-11-22 (Tim approved)
+
+**Pawstructions is its own business.** Borrow MouseTech's *lessons*, never its infrastructure:
+no WordPress, no LightningBrain workflows or credentials, no shared accounts. The Pawstructions
+Meta business, n8n credential "Pawstructions Meta Token" and Supabase project are the only ones used.
+
+**Goal: money, not altruism.** Grow free accounts and push upgrades (owner Plus $3/mo | $24/yr;
+Pro sitters $9/mo | $79/yr after the 30-day trial). Every post advertises the paid features
+clearly, in a voice that respects passionate pet owners: helpful first, honest about what is free.
+
+**1. Blog at pawstructions.com/blog, static HTML.** The app is a client-rendered SPA, which
+search engines and AI crawlers read poorly. Posts are Markdown in `petsitter/content/blog/`,
+rendered at build time (`scripts/build-blog.js`) into real pages, with a sitemap, RSS feed,
+robots.txt and llms.txt. Hosted on Cloudflare Pages with the app; no new service.
+
+**2. Four content pillars** (stress-free travel + the real needs of pet owners):
+Plan (before the trip), Leave them (sitters, boarding, friends), Take them (pet-friendly
+hotels/Airbnb, flying, road trips), Fix it (problems and solutions). Each post ends with a
+Pawstructions call to action: free care guide, plus what Plus / Pro add.
+
+**3. n8n pipeline (to build):**
+1. Monday research: read popular pet-travel and pet-sitting sources for the questions people
+   ask; add *topics* (never copied text) to a topic list.
+2. No-repeat: skip any topic used in the last 90 days. The window EXPIRES (topics come back)
+   and the workflow alerts when fewer than ~8 fresh topics remain.
+3. Draft with Claude + one image.
+4. Gate: halt on empty / short (<500 words) / echo-phrase / near-duplicate drafts.
+5. Approval email to **tcdain@gmail.com** (not the MouseTech address) with Approve / Reject.
+6. Publish on fixed days (Tue + Fri): commit the Markdown to the repo → Cloudflare rebuilds.
+7. Facebook: each published article becomes 3–4 IMAGE posts (no video, no HeyGen) over the
+   following days, triggered by "article published", not by a time-window poll.
+8. Weekly report email so a silent failure is noticed in days.
+
+**Lessons carried over from MouseTech (incidents, not infrastructure):**
+- Validate the draft before publishing; an AI refusal once went live as an article.
+- Check the image file and link exist before posting; Facebook accepted an empty upload.
+- Hard time limit on every wait/poll; check the content date before posting (an 18-day-late post).
+- One blog, one source for social (two blogs caused Facebook double-posts).
+- The no-repeat window must expire and report when topics run low (a publisher ran dry silently).
+- Image prompts describe what to show, never "no X"; open the actual file before posting.
+- Meta token stays in the n8n credential; never echoed into node data or saved executions.
+
+**Facebook post playbook (research 2026-11-22, image posts only):**
+- 4–5 posts a week. Per article: a checklist card on publish day (4:5, 1080×1350), a 4–5 image
+  "steps" post (1:1, 1080×1080, hook on image 1), and a problem→fix or myth card. Each week: one
+  open question or "show us your pet" prompt, and at most one product post.
+- Links go in the FIRST COMMENT, not the post: Facebook is capping link posts for Pages (reported
+  2 a month without a paid tier, Dec 2025 → widening Oct 2026).
+- Caption under ~90 words: real situation hook → 2–3 useful lines → an open question → "Full guide
+  in the first comment." One emoji at most, 0–2 hashtags.
+- Promo ratio about 1 in 5–6 posts, framed as the fix for the problem just covered; lead with "free".
+- Never engagement bait ("comment YES", "tag a friend", "like for A") — Meta demotes it.
+- Original designs only; no reposted memes. Real pet photos beat AI images for trust; Meta may
+  auto-label AI images.
+- Post Tue–Wed midday to evening first; check our own Insights after a month.
+
+**Gates on Tim:** publish the Meta app (Pawstructions Poster, 2583774528796666) so Page posts
+are public; approve each post from email.
+
+Status: blog pages + site-wide SEO/AI-search pass BUILT 2026-11-22 (first article written, awaiting Tim's read). n8n pipeline next.
 
 ---
 

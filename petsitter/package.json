@@ -8,7 +8,7 @@
     "android": "expo start --android --port 8081",
     "ios": "expo start --ios --port 8081",
     "web": "expo start --web --port 8081",
-    "build:web": "expo export -p web && node scripts/postbuild-web.js",
+    "build:web": "expo export -p web && node scripts/postbuild-web.js && node scripts/build-site.js",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -27,6 +27,7 @@
     "expo-sharing": "~14.0.8",
     "expo-status-bar": "~3.0.9",
     "lodash.debounce": "^4.0.8",
+    "marked": "^15.0.12",
     "nativewind": "^4.2.1",
     "react": "19.1.0",
     "react-dom": "^19.1.0",

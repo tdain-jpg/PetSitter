@@ -56,6 +56,10 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // The blog is plain HTML pages, not the app. Leave it to the browser so a
+  // blog page is never cached as the app shell below.
+  if (url.pathname === '/blog' || url.pathname.startsWith('/blog/')) return;
+
   // (b) Navigations: network-first with offline fallback to the app shell.
   if (request.mode === 'navigate') {
     event.respondWith(

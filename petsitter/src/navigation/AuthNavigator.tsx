@@ -28,7 +28,8 @@ export function AuthNavigator() {
         contentStyle: { backgroundColor: '#FAF6EA' },
       }}
     >
-      <Stack.Screen name="Landing" component={LandingH} />
+      {/* The title is what search engines index for the home page once the app renders. */}
+      <Stack.Screen name="Landing" component={LandingH} options={{ title: 'Pet care instructions for your sitter' }} />
       <Stack.Screen name="Login" component={LoginH} />
       <Stack.Screen name="SignUp" component={SignUpH} />
       <Stack.Screen name="ForgotPassword" component={ForgotPasswordH} />
