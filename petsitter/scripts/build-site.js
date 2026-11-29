@@ -674,6 +674,7 @@ write(
 User-agent: *
 Allow: /
 Disallow: /share/
+Disallow: /blog-review
 
 Sitemap: ${SITE_URL}/sitemap.xml
 `

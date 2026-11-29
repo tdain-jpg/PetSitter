@@ -538,7 +538,14 @@ Pawstructions call to action: free care guide, plus what Plus / Pro add.
 **Gates on Tim:** publish the Meta app (Pawstructions Poster, 2583774528796666) so Page posts
 are public; approve each post from email.
 
-Status: blog pages + site-wide SEO/AI-search pass BUILT 2026-11-22 (first article written, awaiting Tim's read). n8n pipeline next.
+Status: blog pages + SEO pass LIVE 2026-11-22. Pipeline BUILT 2026-11-29, and NOT on n8n after all:
+n8n runs on MouseTech's server with MouseTech's AI key, so the schedule is GitHub Actions
+(.github/workflows/blog.yml) and the work is the Pawstructions Edge Function `blog-pipeline`
+(tables blog_topics / blog_drafts, migration 0052). Sun research, Mon/Thu draft + approval email,
+Tue/Fri publish (commit → Cloudflare) + email of the Facebook posts with rendered images
+(scripts/blog-publish.mjs; DRY_RUN=<draft.json> previews images). Approval page: /blog-review.
+Facebook posting stays manual (Meta Business Suite) until Meta business verification is done
+(needs an EIN letter); then switch the emailed pack to automatic posting.
 
 ---
 

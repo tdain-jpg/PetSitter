@@ -1,0 +1,639 @@
+// Edge Function: blog-pipeline
+//
+// Researches topics, drafts blog articles with their Facebook posts, and runs
+// Tim's approval step. Driven by the GitHub Actions schedule in
+// .github/workflows/blog.yml; Tim approves from an email, through the static
+// page at pawstructions.com/blog-review.
+//
+// Everything here runs on Pawstructions' own accounts: its Supabase project,
+// its ANTHROPIC_API_KEY, its Brevo sender. Pawstructions is a separate
+// business from MouseTech, so nothing borrows MouseTech's n8n server, keys or
+// WordPress, by Tim's rule (2026-11-22).
+//
+// DEPLOYMENT NOTE: deploy with JWT verification DISABLED (verify_jwt = false
+// in supabase/config.toml). The schedule authenticates with x-cron-secret, the
+// review page with the per-draft token in the approval email.
+//
+// Secrets: CRON_SECRET, ANTHROPIC_API_KEY, BREVO_API_KEY (all already set for
+// other functions) and BLOG_APPROVER_EMAIL, the inbox that approves drafts.
+//
+// Contract (POST, JSON body { action, ... }):
+//   with header 'x-cron-secret: <CRON_SECRET>':
+//     research   -> add fresh topics from pet-travel news and blogs
+//     draft      -> write one article from the best waiting topic, email it
+//     next       -> the oldest approved draft, for the publish run (or null)
+//     published  -> { id, url, images: [{ name, base64 }] } mark it published
+//                   and email the Facebook pack with the images attached
+//   with the draft's token (no cron secret; called by /blog-review):
+//     review     -> { id, token } -> { title, status }
+//     decide     -> { id, token, decision: 'approve' | 'reject' }
+//
+// Lessons carried from MouseTech's pipeline (incidents, not code): a model's
+// reply must never be published as an article, so drafts are validated
+// before anyone sees them; the topic list must warn when it runs low instead
+// of quietly producing nothing; and nothing posts without Tim saying yes.
+
+import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2';
+import Anthropic from 'npm:@anthropic-ai/sdk';
+import { marked } from 'npm:marked@15.0.12';
+
+const MODEL = 'claude-opus-5-5';
+const SITE = 'https://pawstructions.com';
+const REVIEW_URL = `${SITE}/blog-review`;
+const BREVO_ENDPOINT = 'https://api.brevo.com/v3/smtp/email';
+const SENDER = { name: 'Pawstructions', email: 'noreply@pawstructions.com' };
+
+const PILLARS = ['plan', 'leave', 'take', 'fix'] as const;
+const PILLAR_NAMES: Record<string, string> = {
+  plan: 'Plan the trip',
+  leave: 'Leaving them home',
+  take: 'Taking them along',
+  fix: 'Problems and fixes',
+};
+
+const NO_REPEAT_DAYS = 90;
+const LOW_TOPICS = 8;
+const MIN_WORDS = 800;
+
+// Phrases that mean the model answered the prompt instead of writing the post.
+const ECHO_PHRASES = ['please provide', 'as an ai', "i'm sorry, but", 'i cannot help', 'here is the article', "here's the article"];
+
+// Keyless feeds. Google News pulls from the travel and pet sites people
+// actually read; GoPetFriendly is a pet-travel blog with a working feed.
+// Rover, BringFido, AKC and TrustedHousesitters block or return empty feeds
+// to a server (checked 2026-11-29).
+const FEEDS = [
+  'https://news.google.com/rss/search?q=%22traveling%20with%20pets%22&hl=en-US&gl=US&ceid=US:en',
+  'https://news.google.com/rss/search?q=%22pet%20sitter%22%20travel&hl=en-US&gl=US&ceid=US:en',
+  'https://news.google.com/rss/search?q=%22pet%20friendly%22%20hotel%20OR%20airbnb&hl=en-US&gl=US&ceid=US:en',
+  'https://news.google.com/rss/search?q=%22flying%20with%20a%20dog%22%20OR%20%22flying%20with%20a%20cat%22&hl=en-US&gl=US&ceid=US:en',
+  'https://news.google.com/rss/search?q=dog%20boarding%20OR%20kennel%20vacation&hl=en-US&gl=US&ceid=US:en',
+  'https://www.gopetfriendly.com/blog/feed/',
+];
+
+const CORS = {
+  'Access-Control-Allow-Origin': SITE,
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'content-type',
+};
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...CORS },
+  });
+}
+
+function timingSafeEqual(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const ab = enc.encode(a);
+  const bb = enc.encode(b);
+  if (ab.length !== bb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < ab.length; i++) diff |= ab[i] ^ bb[i];
+  return diff === 0;
+}
+
+async function sha256(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function randomToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+// Same rule as the site build: raw HTML in a draft is shown, never run.
+marked.use({ renderer: { html: ({ text }: { text: string }) => escapeHtml(text) } });
+
+const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
+
+interface Mailer {
+  key: string;
+  to: string;
+}
+
+// ----------------------------------------------------------------------------
+// Claude
+
+async function askClaude<T>(
+  anthropic: Anthropic,
+  prompt: string,
+  schema: Record<string, unknown>,
+  effort: 'low' | 'medium' | 'high'
+): Promise<T> {
+  // Same call shape as generate-cheat-sheet: server-side fallback so a
+  // classifier false positive is re-served on another model instead of
+  // failing the run. Structured output guarantees parseable JSON.
+  const message = await anthropic.beta.messages.create({
+    model: MODEL,
+    max_tokens: 16000,
+    output_config: { effort, format: { type: 'json_schema', schema } },
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    messages: [{ role: 'user', content: prompt }],
+  } as Anthropic.Beta.Messages.MessageCreateParamsNonStreaming);
+
+  if (message.stop_reason === 'refusal') {
+    throw new Error(`claude refused (${message.stop_details?.category ?? 'unknown'})`);
+  }
+  if (message.stop_reason === 'max_tokens') {
+    throw new Error('claude hit max_tokens; refusing a truncated result');
+  }
+  const text = message.content
+    .filter((block): block is Anthropic.Beta.BetaTextBlock => block.type === 'text')
+    .map((block) => block.text)
+    .join('');
+  return JSON.parse(text) as T;
+}
+
+// ----------------------------------------------------------------------------
+// Research
+
+interface Headline {
+  title: string;
+  link: string;
+}
+
+function parseFeed(xml: string): Headline[] {
+  const items: Headline[] = [];
+  for (const match of xml.matchAll(/<item\b[\s\S]*?<\/item>/g)) {
+    const item = match[0];
+    const pick = (tag: string) => {
+      const m = item.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`));
+      return m ? m[1].replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, '').trim() : '';
+    };
+    const title = pick('title')
+      .replace(/&amp;/g, '&')
+      .replace(/&#39;|&apos;/g, "'")
+      .replace(/&quot;/g, '"');
+    const link = pick('link');
+    if (title && link) items.push({ title, link });
+  }
+  return items;
+}
+
+async function fetchHeadlines(): Promise<Headline[]> {
+  const results = await Promise.allSettled(
+    FEEDS.map(async (url) => {
+      const res = await fetch(url, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; PawstructionsBot/1.0; +https://pawstructions.com)' },
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!res.ok) throw new Error(`${url} -> ${res.status}`);
+      return parseFeed(await res.text()).slice(0, 25);
+    })
+  );
+  const seen = new Set<string>();
+  const out: Headline[] = [];
+  for (const result of results) {
+    if (result.status !== 'fulfilled') continue;
+    for (const h of result.value) {
+      const key = h.title.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(h);
+    }
+  }
+  return out;
+}
+
+// Titles already published (from the live feed, which includes posts written
+// by hand) plus every topic and draft from the no-repeat window.
+async function recentTitles(db: SupabaseClient): Promise<string[]> {
+  const since = new Date(Date.now() - NO_REPEAT_DAYS * 864e5).toISOString();
+  const titles: string[] = [];
+  try {
+    const feed = await fetch(`${SITE}/blog/feed.xml`, { signal: AbortSignal.timeout(10000) });
+    if (feed.ok) titles.push(...parseFeed(await feed.text()).map((h) => h.title));
+  } catch {
+    // The feed is a convenience; the tables below are the real record.
+  }
+  const { data: topics } = await db.from('blog_topics').select('title').gte('created_at', since);
+  const { data: drafts } = await db.from('blog_drafts').select('title').gte('created_at', since);
+  titles.push(...(topics ?? []).map((t) => t.title), ...(drafts ?? []).map((d) => d.title));
+  return [...new Set(titles)];
+}
+
+const TOPIC_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['topics'],
+  properties: {
+    topics: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['title', 'angle', 'pillar', 'cta', 'source_urls'],
+        properties: {
+          title: { type: 'string' },
+          angle: { type: 'string' },
+          pillar: { type: 'string', enum: [...PILLARS] },
+          cta: { type: 'string', enum: ['plus', 'pro'] },
+          source_urls: { type: 'array', items: { type: 'string' } },
+        },
+      },
+    },
+  },
+};
+
+async function research(db: SupabaseClient, anthropic: Anthropic) {
+  const headlines = await fetchHeadlines();
+  if (headlines.length < 10) {
+    // Too little to work from is a failure to report, not a quiet empty run.
+    throw new Error(`only ${headlines.length} headlines came back from the feeds`);
+  }
+  const avoid = await recentTitles(db);
+
+  const prompt = `You plan articles for the Pawstructions blog. Pawstructions is a pet-care app: owners build one care guide for their pets (feeding, medications, vet and emergency contacts, home details, daily routine) and share it with their pet sitter by link or PDF. Sitters use it to follow a daily checklist and post check-ins and photos.
+
+The blog mixes the joy of stress-free travel with the real needs of pet owners. Four pillars:
+- plan: planning a trip when you have pets (before you go)
+- leave: leaving pets home with a sitter, friend, family member or boarding
+- take: traveling with pets (pet-friendly hotels and Airbnbs, flying, road trips, finding a sitter or walker at your destination)
+- fix: problems and their fixes (sitter can't reach the vet, pet stops eating, lost keys, anxious pets)
+
+Below are recent headlines from pet-travel news and blogs. Use them only to learn what people are asking about right now. Never copy a headline; propose original articles that answer a real question an owner has.
+
+Propose 10 article topics. Spread them across all four pillars. Each needs:
+- title: a specific, useful working title (not clickbait)
+- angle: one sentence on what the article will help the reader do
+- pillar: plan, leave, take or fix
+- cta: "pro" only when the article is written for professional pet sitters; otherwise "plus"
+- source_urls: the headline links that inspired it (may be empty)
+
+Do not propose anything that covers the same ground as these existing titles:
+${avoid.map((t) => `- ${t}`).join('\n') || '- (none yet)'}
+
+Recent headlines:
+${headlines.map((h) => `- ${h.title} (${h.link})`).join('\n')}`;
+
+  const { topics } = await askClaude<{ topics: Array<Record<string, unknown>> }>(anthropic, prompt, TOPIC_SCHEMA, 'low');
+  const rows = topics
+    .filter((t) => typeof t.title === 'string' && t.title.trim())
+    .map((t) => ({
+      title: String(t.title).trim(),
+      angle: String(t.angle ?? '').trim(),
+      pillar: String(t.pillar),
+      cta: t.cta === 'pro' ? 'pro' : 'plus',
+      source_urls: Array.isArray(t.source_urls) ? t.source_urls.map(String).slice(0, 5) : [],
+    }));
+  if (rows.length) {
+    const { error } = await db.from('blog_topics').insert(rows);
+    if (error) throw new Error(`saving topics failed: ${error.message}`);
+  }
+  const waiting = await countWaiting(db);
+  return { headlines: headlines.length, added: rows.length, waiting };
+}
+
+async function countWaiting(db: SupabaseClient): Promise<number> {
+  const { count } = await db.from('blog_topics').select('id', { count: 'exact', head: true }).eq('status', 'new');
+  return count ?? 0;
+}
+
+// ----------------------------------------------------------------------------
+// Draft
+
+const DRAFT_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['title', 'description', 'slug', 'tags', 'body', 'banner', 'social'],
+  properties: {
+    title: { type: 'string' },
+    description: { type: 'string' },
+    slug: { type: 'string' },
+    tags: { type: 'array', items: { type: 'string' } },
+    body: { type: 'string' },
+    banner: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['headline', 'subline'],
+      properties: { headline: { type: 'string' }, subline: { type: 'string' } },
+    },
+    social: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['format', 'headline', 'lines', 'caption', 'first_comment', 'day'],
+        properties: {
+          format: { type: 'string', enum: ['checklist', 'steps', 'problem_fix', 'myth', 'question', 'promo'] },
+          headline: { type: 'string' },
+          lines: { type: 'array', items: { type: 'string' } },
+          caption: { type: 'string' },
+          first_comment: { type: 'string' },
+          day: { type: 'integer' },
+        },
+      },
+    },
+  },
+};
+
+interface Draft {
+  title: string;
+  description: string;
+  slug: string;
+  tags: string[];
+  body: string;
+  banner: { headline: string; subline: string };
+  social: Array<{ format: string; headline: string; lines: string[]; caption: string; first_comment: string; day: number }>;
+}
+
+async function pickTopic(db: SupabaseClient) {
+  const { data: recent } = await db.from('blog_drafts').select('pillar').order('created_at', { ascending: false }).limit(2);
+  const avoid = new Set((recent ?? []).map((r) => r.pillar));
+  const { data: waiting } = await db
+    .from('blog_topics')
+    .select('*')
+    .eq('status', 'new')
+    .order('created_at', { ascending: true })
+    .limit(30);
+  if (!waiting?.length) return null;
+  // Rotate pillars: prefer one the last two drafts didn't use.
+  return waiting.find((t) => !avoid.has(t.pillar)) ?? waiting[0];
+}
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/['’]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 70)
+    .replace(/-+$/g, '');
+}
+
+function validate(draft: Draft): string[] {
+  const problems: string[] = [];
+  const words = wordCount(draft.body);
+  if (words < MIN_WORDS) problems.push(`only ${words} words`);
+  const lower = `${draft.title}\n${draft.body}`.toLowerCase();
+  const echo = ECHO_PHRASES.find((p) => lower.includes(p));
+  if (echo) problems.push(`contains "${echo}"`);
+  if (!draft.title.trim() || !draft.description.trim()) problems.push('missing title or description');
+  if (draft.social.length < 3) problems.push(`only ${draft.social.length} social posts`);
+  return problems;
+}
+
+async function draft(db: SupabaseClient, anthropic: Anthropic, mail: Mailer) {
+  let topic = await pickTopic(db);
+  if (!topic) {
+    await research(db, anthropic);
+    topic = await pickTopic(db);
+    if (!topic) throw new Error('no topics left even after a research pass');
+  }
+
+  const cta =
+    topic.cta === 'pro'
+      ? 'The reader is a professional pet sitter. Pawstructions Pro ($9/month or $79/year after a 30-day free trial) keeps every client guide, routine and vet detail on their phone, with check-ins and photos that reassure owners.'
+      : 'The reader is a pet owner. Pawstructions is free for owners (unlimited pets, guides, share links your sitter opens with no account, PDF export). Plus ($3/month or $24/year per household) adds unlimited trips with live sitter check-ins, photos and the Today checklist, and unlimited AI cheat sheets for the fridge.';
+
+  const prompt = `Write one article for the Pawstructions blog, plus the Facebook posts that promote it.
+
+Topic: ${topic.title}
+Angle: ${topic.angle}
+Pillar: ${PILLAR_NAMES[topic.pillar]}
+
+About Pawstructions: a pet-care app. Owners build one care guide for their pets (feeding, medications, vet and emergency contacts, home details, daily routine) and share it with whoever looks after them by link, PDF or printed cheat sheet. ${cta}
+
+The business goal is free sign-ups and paid upgrades, but the readers are passionate pet owners. Be genuinely useful first. Mention Pawstructions once or twice in the body, only where it honestly solves the problem being discussed, in one plain sentence. Never invent features. A plan comparison and sign-up box is added automatically after the article, so don't write one.
+
+Article rules:
+- 1000 to 1500 words of Markdown. Start with a short, warm opening that names the real situation. Use ## headings, short paragraphs, and bulleted or numbered lists where they help. Practical and specific.
+- Do not start the body with a # heading; the title is shown separately.
+- No invented statistics, studies, quotes, prices, laws, airline or hotel policies. When rules vary (airlines, hotels, countries), say so and tell the reader to check with the provider.
+- American English. Friendly, calm, confident. No hype words (ultimate, game-changer, must-have). Do not use em dashes.
+- No raw HTML.
+
+Also return:
+- title: under 70 characters, specific and plain.
+- description: one or two sentences for search results, under 160 characters.
+- slug: lowercase-words-with-dashes, under 60 characters.
+- tags: 4 to 6 search phrases.
+- banner: headline (under 8 words) and subline (under 12 words) for the article's banner image.
+- social: 4 Facebook image posts for the week after publishing:
+  1. format "checklist", day 0: the article's most useful checklist as a text-on-image card (headline plus 5 to 7 short lines).
+  2. format "steps", day 2: a 4 to 5 image story. headline is the hook on image one; each line is one step shown on its own image.
+  3. format "problem_fix" or "myth", day 4: one real problem and its fix, or one common myth corrected.
+  4. format "question", day 6: one open question that invites owners to share their own experience, with a short headline for the image.
+  For every post: caption under 90 words that opens with a real situation, gives two or three useful lines, and ends with an open question; end the caption with "Full guide in the first comment." except on the question post. first_comment is the comment text that will carry the link; write {{URL}} where the link goes. Lines on images are under 8 words each. One emoji at most per caption, and no hashtags. Never use engagement bait such as "comment YES", "tag a friend" or "like if".`;
+
+  const result = await askClaude<Draft>(anthropic, prompt, DRAFT_SCHEMA, 'medium');
+  const problems = validate(result);
+  if (problems.length) throw new Error(`draft rejected by checks: ${problems.join('; ')}`);
+
+  let slug = slugify(result.slug || result.title) || slugify(result.title);
+  const { data: clash } = await db.from('blog_drafts').select('slug').like('slug', `${slug}%`);
+  if (clash?.some((c) => c.slug === slug)) slug = `${slug}-${(clash?.length ?? 0) + 1}`;
+
+  const token = randomToken();
+  const { data: row, error } = await db
+    .from('blog_drafts')
+    .insert({
+      topic_id: topic.id,
+      slug,
+      title: result.title.trim(),
+      description: result.description.trim(),
+      pillar: topic.pillar,
+      cta: topic.cta,
+      tags: result.tags.slice(0, 6),
+      body: result.body.trim(),
+      banner: result.banner,
+      social: result.social.slice(0, 5),
+      token_hash: await sha256(token),
+    })
+    .select('id')
+    .single();
+  if (error || !row) throw new Error(`saving the draft failed: ${error?.message}`);
+  await db.from('blog_topics').update({ status: 'drafted' }).eq('id', topic.id);
+
+  const waiting = await countWaiting(db);
+  await sendApprovalEmail(mail, row.id, token, { ...result, slug, pillar: topic.pillar }, waiting);
+  return { id: row.id, slug, words: wordCount(result.body), waiting };
+}
+
+// ----------------------------------------------------------------------------
+// Email
+
+function shell(heading: string, body: string): string {
+  return `<!doctype html><html><body style="margin:0;padding:0;background:#F5EDD6;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F5EDD6;padding:24px 12px;"><tr><td align="center">
+<table role="presentation" width="640" cellpadding="0" cellspacing="0" style="max-width:640px;width:100%;background:#FEFDF9;border-radius:12px;"><tr>
+<td style="padding:28px;font-family:Arial,Helvetica,sans-serif;color:#263544;font-size:15px;line-height:1.6;">
+<p style="margin:0 0 16px;font-size:13px;font-weight:bold;letter-spacing:1px;color:#1E3A5F;">PAWSTRUCTIONS BLOG</p>
+<h1 style="margin:0 0 14px;font-size:22px;line-height:1.3;color:#1E3A5F;">${heading}</h1>
+${body}
+</td></tr></table></td></tr></table></body></html>`;
+}
+
+function button(label: string, href: string, color: string): string {
+  return `<a href="${escapeHtml(href)}" style="display:inline-block;background:${color};color:#FFFFFF;text-decoration:none;font-weight:bold;padding:12px 26px;border-radius:8px;margin:0 8px 8px 0;">${escapeHtml(label)}</a>`;
+}
+
+function socialPreview(social: Draft['social'], url?: string): string {
+  return social
+    .map((post, i) => {
+      const comment = url ? post.first_comment.replaceAll('{{URL}}', url) : post.first_comment;
+      return `<div style="border:1px solid #E8DFC6;border-radius:10px;padding:14px 16px;margin:0 0 12px;">
+<p style="margin:0 0 6px;font-size:13px;color:#5C6B7A;">Post ${i + 1} · ${escapeHtml(post.format)} · day ${post.day}</p>
+<p style="margin:0 0 6px;font-weight:bold;color:#1E3A5F;">${escapeHtml(post.headline)}</p>
+<ul style="margin:0 0 8px;padding-left:20px;">${post.lines.map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul>
+<p style="margin:0 0 6px;white-space:pre-wrap;">${escapeHtml(post.caption)}</p>
+<p style="margin:0;font-size:14px;color:#3C6779;"><b>First comment:</b> ${escapeHtml(comment)}</p>
+</div>`;
+    })
+    .join('');
+}
+
+async function sendEmail(
+  mail: Mailer,
+  subject: string,
+  html: string,
+  attachment?: Array<{ name: string; content: string }>
+) {
+  const res = await fetch(BREVO_ENDPOINT, {
+    method: 'POST',
+    headers: { 'api-key': mail.key, 'Content-Type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({
+      sender: SENDER,
+      to: [{ email: mail.to }],
+      subject: subject.replace(/[\r\n\t]+/g, ' ').slice(0, 200),
+      htmlContent: html,
+      ...(attachment?.length ? { attachment } : {}),
+    }),
+  });
+  if (!res.ok) throw new Error(`brevo ${res.status}: ${(await res.text().catch(() => '')).slice(0, 300)}`);
+}
+
+async function sendApprovalEmail(mail: Mailer, id: string, token: string, d: Draft & { pillar: string }, waiting: number) {
+  const link = (decision: string) => `${REVIEW_URL}?id=${id}&t=${token}&d=${decision}`;
+  const low =
+    waiting < LOW_TOPICS
+      ? `<p style="background:#FBF0EF;border-radius:8px;padding:10px 14px;color:#6F2C28;">Only ${waiting} topics left in the queue. The Sunday research run will add more; if that run fails, this number will keep dropping.</p>`
+      : '';
+  const body = `<p style="margin:0 0 6px;color:#5C6B7A;">${escapeHtml(PILLAR_NAMES[d.pillar])} · ${wordCount(d.body)} words · ${waiting} topics waiting</p>
+<p style="margin:0 0 18px;">${escapeHtml(d.description)}</p>
+${low}
+<p style="margin:0 0 22px;">${button('Approve and publish', link('approve'), '#1E3A5F')}${button('Reject', link('reject'), '#8B3833')}</p>
+<p style="margin:0 0 18px;font-size:14px;color:#5C6B7A;">Approved articles go live on the next Tuesday or Friday morning. You'll get the Facebook posts, with images, when it does.</p>
+<hr style="border:none;border-top:1px solid #E8DFC6;margin:18px 0;">
+<p style="margin:0 0 6px;font-weight:bold;color:#1E3A5F;">Banner: ${escapeHtml(d.banner.headline)}</p>
+<p style="margin:0 0 18px;color:#5C6B7A;">${escapeHtml(d.banner.subline)}</p>
+<div>${marked.parse(d.body)}</div>
+<hr style="border:none;border-top:1px solid #E8DFC6;margin:18px 0;">
+<h2 style="color:#1E3A5F;font-size:18px;">Facebook posts</h2>
+${socialPreview(d.social)}`;
+  await sendEmail(mail, `Approve? ${d.title}`, shell(escapeHtml(d.title), body));
+}
+
+// ----------------------------------------------------------------------------
+// Handler
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  if (req.method !== 'POST') return json(405, { error: 'method_not_allowed' });
+
+  const cronSecret = Deno.env.get('CRON_SECRET');
+  const anthropicKey = Deno.env.get('ANTHROPIC_API_KEY');
+  const brevoKey = Deno.env.get('BREVO_API_KEY');
+  const approver = Deno.env.get('BLOG_APPROVER_EMAIL');
+  if (!cronSecret || !anthropicKey || !brevoKey || !approver) return json(503, { error: 'not_configured' });
+  const mail: Mailer = { key: brevoKey, to: approver };
+
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+  } catch {
+    return json(400, { error: 'bad_json' });
+  }
+  const action = String(body.action ?? '');
+  const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+    auth: { persistSession: false },
+  });
+
+  // Token actions, from the review page.
+  if (action === 'review' || action === 'decide') {
+    const id = String(body.id ?? '');
+    const token = String(body.token ?? '');
+    if (!/^[0-9a-f-]{36}$/.test(id) || !/^[0-9a-f]{48}$/.test(token)) return json(400, { error: 'bad_link' });
+    const { data: row } = await db
+      .from('blog_drafts')
+      .select('id, title, status, token_hash, topic_id')
+      .eq('id', id)
+      .maybeSingle();
+    if (!row || !timingSafeEqual(row.token_hash, await sha256(token))) return json(404, { error: 'not_found' });
+    if (action === 'review') return json(200, { title: row.title, status: row.status });
+
+    const decision = body.decision === 'approve' ? 'approved' : body.decision === 'reject' ? 'rejected' : null;
+    if (!decision) return json(400, { error: 'bad_decision' });
+    if (row.status !== 'pending') return json(409, { error: 'already_decided', status: row.status, title: row.title });
+    await db.from('blog_drafts').update({ status: decision, decided_at: new Date().toISOString() }).eq('id', id);
+    if (decision === 'rejected' && row.topic_id) {
+      await db.from('blog_topics').update({ status: 'rejected' }).eq('id', row.topic_id);
+    }
+    return json(200, { status: decision, title: row.title });
+  }
+
+  // Everything else is the schedule.
+  if (!timingSafeEqual(req.headers.get('x-cron-secret') ?? '', cronSecret)) return json(401, { error: 'unauthorized' });
+  const anthropic = new Anthropic({ apiKey: anthropicKey });
+
+  try {
+    if (action === 'research') return json(200, await research(db, anthropic));
+    if (action === 'draft') return json(200, await draft(db, anthropic, mail));
+
+    if (action === 'next') {
+      const { data } = await db
+        .from('blog_drafts')
+        .select('id, slug, title, description, pillar, cta, tags, body, banner, social')
+        .eq('status', 'approved')
+        .order('decided_at', { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      return json(200, { draft: data ?? null });
+    }
+
+    if (action === 'published') {
+      const id = String(body.id ?? '');
+      const url = String(body.url ?? '');
+      const images = Array.isArray(body.images) ? (body.images as Array<{ name: string; base64: string }>) : [];
+      const { data: row } = await db
+        .from('blog_drafts')
+        .select('id, title, topic_id, social, status')
+        .eq('id', id)
+        .maybeSingle();
+      if (!row) return json(404, { error: 'not_found' });
+      if (row.status !== 'published') {
+        const now = new Date().toISOString();
+        await db.from('blog_drafts').update({ status: 'published', published_at: now }).eq('id', id);
+        if (row.topic_id) await db.from('blog_topics').update({ status: 'used', used_at: now }).eq('id', row.topic_id);
+      }
+      const intro = `<p><a href="${escapeHtml(url)}">${escapeHtml(url)}</a> goes live in a few minutes.</p>
+<p>Below are this week's Facebook posts. The images are attached, named by post number. For each one: in Meta Business Suite, create a post on the Pawstructions Page, add the image(s), paste the caption, schedule it for the day shown (day 0 is today), and after it posts, add the first comment with the link.</p>`;
+      await sendEmail(
+        mail,
+        `Live: ${row.title} (Facebook posts inside)`,
+        shell(escapeHtml(row.title), intro + socialPreview(row.social as Draft['social'], url)),
+        images.slice(0, 20).map((img) => ({ name: img.name, content: img.base64 }))
+      );
+      return json(200, { ok: true });
+    }
+
+    return json(400, { error: 'unknown_action' });
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    console.error(`blog-pipeline ${action} failed: ${detail.slice(0, 500)}`);
+    return json(500, { error: 'failed', detail: detail.slice(0, 300) });
+  }
+});

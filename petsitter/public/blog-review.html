@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Review a blog post | Pawstructions</title>
+<!--
+  The approve / reject step for the blog pipeline. The approval email links
+  here with ?id=&t=&d=approve|reject. Nothing happens on page load: a link
+  scanner or an email preview that opens the URL must not publish anything,
+  so the decision is sent only when the button below is pressed.
+  Talks to the blog-pipeline Edge Function; see that file for the contract.
+-->
+<style>
+  body{margin:0;background:#FAF6EA;color:#243447;font-family:'Source Sans 3',system-ui,-apple-system,sans-serif;font-size:18px;line-height:1.6}
+  main{max-width:560px;margin:0 auto;padding:48px 20px}
+  h1{font-family:Nunito,system-ui,sans-serif;color:#1E3A5F;font-size:28px;line-height:1.25;margin:0 0 12px}
+  .card{background:#FEFDF9;border:1px solid #E8DFC6;border-radius:16px;padding:24px}
+  .muted{color:#5C6B7A}
+  button{font:inherit;font-weight:600;border:0;border-radius:999px;padding:12px 24px;margin:8px 8px 0 0;cursor:pointer;color:#fff;background:#1E3A5F}
+  button.reject{background:#8B3833}
+  button:disabled{opacity:.5;cursor:default}
+</style>
+</head>
+<body>
+<main>
+  <div class="card">
+    <p class="muted" style="margin-top:0">Pawstructions blog</p>
+    <h1 id="title">Loading…</h1>
+    <p id="message" class="muted"></p>
+    <div id="actions" hidden>
+      <button id="approve">Approve and publish</button>
+      <button id="reject" class="reject">Reject</button>
+    </div>
+  </div>
+</main>
+<script>
+  (function () {
+    var ENDPOINT = 'https://hitivpxzlajymxwtzmam.supabase.co/functions/v1/blog-pipeline';
+    var params = new URLSearchParams(location.search);
+    var id = params.get('id') || '';
+    var token = params.get('t') || '';
+    var wanted = params.get('d');
+    var title = document.getElementById('title');
+    var message = document.getElementById('message');
+    var actions = document.getElementById('actions');
+    var approveBtn = document.getElementById('approve');
+    var rejectBtn = document.getElementById('reject');
+
+    function call(body) {
+      return fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.assign({ id: id, token: token }, body))
+      }).then(function (res) {
+        return res.json().then(function (data) { return { ok: res.ok, status: res.status, data: data }; });
+      });
+    }
+
+    var DONE = {
+      approved: 'Approved. It goes live on the next Tuesday or Friday morning, and you will get the Facebook posts by email when it does.',
+      rejected: 'Rejected. Nothing will be published, and that topic will not be used again.',
+      published: 'This article is already live.'
+    };
+
+    call({ action: 'review' }).then(function (r) {
+      if (!r.ok) {
+        title.textContent = 'This link did not work';
+        message.textContent = 'It may be incomplete or out of date. Open the link from the email again.';
+        return;
+      }
+      title.textContent = r.data.title;
+      if (r.data.status !== 'pending') {
+        message.textContent = DONE[r.data.status] || 'This article has already been decided.';
+        return;
+      }
+      message.textContent = wanted === 'reject'
+        ? 'Reject this article? It will not be published.'
+        : 'Publish this article? It goes live on the next Tuesday or Friday morning.';
+      actions.hidden = false;
+      (wanted === 'reject' ? rejectBtn : approveBtn).focus();
+    }).catch(function () {
+      title.textContent = 'Could not reach Pawstructions';
+      message.textContent = 'Check your connection and try again.';
+    });
+
+    function decide(decision) {
+      approveBtn.disabled = rejectBtn.disabled = true;
+      call({ action: 'decide', decision: decision }).then(function (r) {
+        actions.hidden = true;
+        if (r.ok || r.status === 409) {
+          message.textContent = DONE[r.data.status] || 'Done.';
+        } else {
+          message.textContent = 'That did not go through. Try the button again.';
+          actions.hidden = false;
+          approveBtn.disabled = rejectBtn.disabled = false;
+        }
+      }).catch(function () {
+        message.textContent = 'Could not reach Pawstructions. Try again.';
+        approveBtn.disabled = rejectBtn.disabled = false;
+      });
+    }
+    approveBtn.addEventListener('click', function () { decide('approve'); });
+    rejectBtn.addEventListener('click', function () { decide('reject'); });
+  })();
+</script>
+</body>
+</html>

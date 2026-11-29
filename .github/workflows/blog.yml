@@ -1,0 +1,95 @@
+name: Blog schedule
+
+# Drives the blog pipeline (supabase/functions/blog-pipeline). Three beats,
+# all at 14:00 UTC (8am in Minnesota in winter, 9am in summer):
+#   * research - Sunday: read pet-travel news and blogs, add topics
+#   * draft    - Monday and Thursday: write one article plus its Facebook
+#                posts and email it for approval
+#   * publish  - Tuesday and Friday: commit the oldest approved draft (which
+#                makes Cloudflare Pages rebuild the site) and email the
+#                Facebook posts with their images
+# A draft approved Monday goes live Tuesday; one approved later waits for the
+# next publish day. Nothing is published without an approval.
+#
+# A manual run (Actions tab -> Blog schedule -> Run workflow) does whichever
+# step is picked.
+#
+# Required repo secret: NOTIFY_CRON_SECRET, the same value as the CRON_SECRET
+# Edge Function secret (already used by notify-cron.yml).
+#
+# Note: GitHub disables scheduled workflows after 60 days with no repo
+# activity. Blog publishing itself commits twice a week, which keeps it alive
+# once articles are flowing.
+
+on:
+  schedule:
+    - cron: '0 14 * * 0'   # research, Sunday
+    - cron: '0 14 * * 1,4' # draft, Monday and Thursday
+    - cron: '0 14 * * 2,5' # publish, Tuesday and Friday
+  workflow_dispatch:
+    inputs:
+      step:
+        description: Which step to run
+        type: choice
+        options: [research, draft, publish]
+        default: draft
+
+concurrency:
+  group: blog-schedule
+  cancel-in-progress: false
+
+jobs:
+  research:
+    if: github.event.schedule == '0 14 * * 0' || inputs.step == 'research'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Research topics
+        env:
+          CRON_SECRET: ${{ secrets.NOTIFY_CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          http=$(curl -s --max-time 400 -o /tmp/out.json -w '%{http_code}' -X POST \
+            'https://hitivpxzlajymxwtzmam.supabase.co/functions/v1/blog-pipeline' \
+            -H "x-cron-secret: ${CRON_SECRET}" -H 'Content-Type: application/json' \
+            -d '{"action":"research"}') || http=000
+          echo "research: HTTP ${http} $(cat /tmp/out.json 2>/dev/null)"
+          [ "${http}" = "200" ] || { echo "::error::research failed with HTTP ${http}"; exit 1; }
+
+  draft:
+    if: github.event.schedule == '0 14 * * 1,4' || inputs.step == 'draft'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Draft an article and email it for approval
+        env:
+          CRON_SECRET: ${{ secrets.NOTIFY_CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          http=$(curl -s --max-time 400 -o /tmp/out.json -w '%{http_code}' -X POST \
+            'https://hitivpxzlajymxwtzmam.supabase.co/functions/v1/blog-pipeline' \
+            -H "x-cron-secret: ${CRON_SECRET}" -H 'Content-Type: application/json' \
+            -d '{"action":"draft"}') || http=000
+          echo "draft: HTTP ${http} $(cat /tmp/out.json 2>/dev/null)"
+          [ "${http}" = "200" ] || { echo "::error::draft failed with HTTP ${http}"; exit 1; }
+
+  publish:
+    if: github.event.schedule == '0 14 * * 2,5' || inputs.step == 'publish'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Publish the oldest approved draft
+        env:
+          CRON_SECRET: ${{ secrets.NOTIFY_CRON_SECRET }}
+          CHROME: google-chrome
+        run: |
+          set -euo pipefail
+          git config user.name 'Pawstructions blog'
+          git config user.email 'noreply@pawstructions.com'
+          node petsitter/scripts/blog-publish.mjs
