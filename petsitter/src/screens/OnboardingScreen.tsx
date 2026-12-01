@@ -5,6 +5,7 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Button, Input, Select, Card, ScreenContainer, Icon } from '../components';
@@ -279,6 +280,22 @@ export function OnboardingScreen({ navigation }: Props) {
       // incomplete and HomeScreen bounces the user back into the wizard.
       await completeOnboarding();
       navigation.replace('GuideDetail', { guideId: createdGuideId });
+    } catch (error: any) {
+      showAlert('Error', friendlyError(error, 'Failed to complete onboarding'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // The point of the whole wizard is a guide in the sitter's hands, so the
+  // last step offers that, not a trip to the dashboard. Same await-first rule
+  // as handleViewGuide: Home would otherwise bounce back into the wizard.
+  const handleShareGuide = async () => {
+    if (!createdGuideId) return;
+    setIsSubmitting(true);
+    try {
+      await completeOnboarding();
+      navigation.replace('ShareGuide', { guideId: createdGuideId });
     } catch (error: any) {
       showAlert('Error', friendlyError(error, 'Failed to complete onboarding'));
     } finally {
@@ -561,14 +578,12 @@ export function OnboardingScreen({ navigation }: Props) {
             <View className="w-24 h-24 bg-primary-100 rounded-full items-center justify-center mb-6">
               <Icon name="celebration" size={60} />
             </View>
-            <Text className="text-3xl font-bold text-brown-800 text-center mb-4">
-              You're All Set!
+            <Text accessibilityRole="header" aria-level={1} className="text-3xl font-bold text-secondary-600 text-center mb-4">
+              Your guide is ready
             </Text>
-            <Text className="text-lg text-tan-600 text-center mb-2">
-              Great job! You've created your first pet profile and care guide.
-            </Text>
-            <Text className="text-tan-500 text-center mb-8">
-              You can now add more details, share your guide with pet sitters, or generate an AI cheat sheet.
+            <Text className="text-lg text-brown-700 text-center mb-8">
+              {petForm.name ? `${petForm.name}'s care is written down.` : 'Your pet\'s care is written down.'}{' '}
+              The next step is getting it to your sitter. You can add more detail any time.
             </Text>
 
             <Card className="w-full mb-6">
@@ -593,19 +608,36 @@ export function OnboardingScreen({ navigation }: Props) {
             </Card>
 
             <View className="w-full gap-3">
-              <Button
-                title="Go to Dashboard"
-                onPress={handleComplete}
-                loading={isSubmitting}
-                disabled={isSubmitting}
-              />
-              {createdGuideId && (
-                <Button
-                  title="View Your Guide"
-                  onPress={handleViewGuide}
-                  variant="outline"
+              {createdGuideId ? (
+                <>
+                  <Button
+                    title="Send it to your sitter"
+                    icon="share-link"
+                    onPress={handleShareGuide}
+                    loading={isSubmitting}
+                    disabled={isSubmitting}
+                  />
+                  <Button
+                    title="Look over the guide first"
+                    onPress={handleViewGuide}
+                    variant="outline"
+                    disabled={isSubmitting}
+                  />
+                </>
+              ) : null}
+              {createdGuideId ? (
+                // A quiet way out, not a third equal-weight button.
+                <Pressable
+                  onPress={handleComplete}
                   disabled={isSubmitting}
-                />
+                  accessibilityRole="button"
+                  style={{ minHeight: 44 }}
+                  className="items-center justify-center"
+                >
+                  <Text className="text-secondary-600 font-semibold underline">Do this later</Text>
+                </Pressable>
+              ) : (
+                <Button title="Go to my pets" onPress={handleComplete} loading={isSubmitting} disabled={isSubmitting} />
               )}
             </View>
             </ScreenContainer>
@@ -629,7 +661,7 @@ export function OnboardingScreen({ navigation }: Props) {
         <View className="bg-cream-50 border-b border-tan-200 pt-12 pb-4">
           <ScreenContainer variant="form">
           <Text className="text-center text-lg font-semibold text-brown-800 mb-2">
-            Setup Wizard
+            Getting started
           </Text>
           <View className="px-4 pt-4">
             <View className="flex-row justify-between mb-2">

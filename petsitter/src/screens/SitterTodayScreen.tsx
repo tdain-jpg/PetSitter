@@ -129,13 +129,21 @@ export function SitterTodayScreen({ navigation }: SitterTodayScreenProps) {
           </View>
           <View className="mt-4">
             <Text className="text-2xl font-bold text-brown-800">Today</Text>
-            <Text className="text-tan-500">
-              {loading
-                ? 'Across all your clients'
-                : total === 0
-                  ? 'Across all your clients'
-                  : `${done} of ${total} done`}
-            </Text>
+            {/* The finish lands HERE, in the header that never scrolls. The
+                all-done card sits at the top of the list, which is exactly
+                where a sitter who just ticked the last task near the bottom
+                is not looking. */}
+            {allDone ? (
+              <View accessibilityLiveRegion="polite" aria-live="polite">
+                <IconLabel icon="celebration" size={24} className="text-secondary-600 font-bold">
+                  {`All ${total} done for today`}
+                </IconLabel>
+              </View>
+            ) : (
+              <Text className="text-tan-500">
+                {loading || total === 0 ? 'Across all your clients' : `${done} of ${total} done`}
+              </Text>
+            )}
             {!loading && total > 0 ? <DayProgress done={done} total={total} /> : null}
           </View>
         </ScreenContainer>
@@ -304,8 +312,6 @@ function AllDone({ total }: { total: number }) {
   return (
     <Animated.View
       style={{ opacity: enter, transform: [{ translateY: rise }] }}
-      accessibilityLiveRegion="polite"
-      aria-live="polite"
     >
       <Card className="mb-4 bg-primary-50 border border-primary-200">
         <View className="flex-row items-center" style={{ gap: 12 }}>
