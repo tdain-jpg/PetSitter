@@ -2,6 +2,7 @@ import { View, Text, ScrollView, Image, Pressable, Linking, useWindowDimensions 
 import { StatusBar } from 'expo-status-bar';
 import { Button, ScreenContainer } from '../components';
 import { Icon, type IconName } from '../components/Icon';
+import { HandoffCard } from '../components/HandoffCard';
 import { COLORS } from '../constants';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { AuthStackParamList } from '../navigation/types';
@@ -162,13 +163,22 @@ export function LandingScreen({ navigation }: Props) {
                 {/* The ratio sits on a wrapper View: react-native-web ignores
                     aspectRatio on an Image inside a flex row and stretched it,
                     cropping the sitter out of her own hand-off. */}
-                <View style={{ width: '100%', aspectRatio: HERO_RATIO, borderRadius: 20, overflow: 'hidden' }}>
-                  <Image
-                    source={heroArt}
-                    style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}
-                    resizeMode="cover"
-                    accessibilityLabel="An illustrated pet owner hands her house keys to a pet sitter at the front door while a golden retriever looks up at them."
-                  />
+                <View>
+                  <View style={{ width: '100%', aspectRatio: HERO_RATIO, borderRadius: 20, overflow: 'hidden' }}>
+                    <Image
+                      source={heroArt}
+                      style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}
+                      resizeMode="cover"
+                      accessibilityLabel="An illustrated pet owner hands her house keys to a pet sitter at the front door while a golden retriever looks up at them."
+                    />
+                  </View>
+                  {/* In the flow under the picture, pulled up 16px so it tucks
+                      over the bottom edge only. Positioned this way its own
+                      height can never push it over the cast, at any width or
+                      text size. */}
+                  <View style={{ alignSelf: 'flex-end', marginTop: -16, marginRight: wide ? -12 : 10 }}>
+                    <HandoffCard compact={!wide} />
+                  </View>
                 </View>
               </View>
             </View>

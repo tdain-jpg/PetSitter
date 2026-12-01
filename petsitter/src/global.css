@@ -45,3 +45,24 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Keyboard focus. react-native-web strips the browser outline from
+   pressables, which left keyboard users with no idea where they were. Shown
+   for keyboard focus only (:focus-visible), never on a mouse click or tap. */
+#root [role="button"]:focus-visible,
+#root [role="link"]:focus-visible,
+#root [role="checkbox"]:focus-visible,
+#root a:focus-visible,
+#root input:focus-visible,
+#root textarea:focus-visible {
+  outline: 3px solid #5B95A8 !important;
+  outline-offset: 2px;
+}
+
+/* Short colour and transform transitions on pressables so press and hover
+   states ease in rather than snap. Covered by the reduced-motion rule above. */
+#root [role="button"],
+#root [role="link"],
+#root [role="checkbox"] {
+  transition: background-color 150ms ease-out, opacity 150ms ease-out, transform 120ms ease-out;
+}

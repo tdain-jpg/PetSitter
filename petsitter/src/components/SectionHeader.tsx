@@ -1,5 +1,6 @@
-import { View, Text, Pressable } from 'react-native';
-import { useState } from 'react';
+import { View, Text, Pressable, Animated } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { DURATION, EASE_OUT, NATIVE_DRIVER, useReducedMotion } from '../lib/motion';
 import { COLORS } from '../constants';
 import { Icon, type IconName } from './Icon';
 import type { ReactNode } from 'react';
@@ -26,6 +27,21 @@ export function SectionHeader({
   rightAction,
 }: SectionHeaderProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
+  const reduced = useReducedMotion();
+  // 0 = closed, 1 = open. Drives the chevron's turn and the body's fade-in,
+  // so opening a section reads as unfolding rather than content popping in.
+  // Height is not animated: measuring it costs a layout pass per frame on
+  // web, and the fade carries the change on its own.
+  const open = useRef(new Animated.Value(defaultExpanded ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(open, {
+      toValue: expanded ? 1 : 0,
+      duration: reduced ? 0 : expanded ? DURATION.state : DURATION.feedback,
+      easing: EASE_OUT,
+      useNativeDriver: NATIVE_DRIVER,
+    }).start();
+  }, [expanded, reduced, open]);
+  const turn = open.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '90deg'] });
 
   return (
     <View className="bg-cream-50 rounded-xl mb-4 shadow-sm border border-tan-200 overflow-hidden">
@@ -41,14 +57,17 @@ export function SectionHeader({
           accessibilityState={{ expanded }}
           className="flex-1 flex-row items-center gap-2 p-4"
         >
-          <Text
+          <Animated.Text
             style={{
-              transform: [{ rotate: expanded ? '90deg' : '0deg' }],
-              color: COLORS.tanLight,
+              transform: [{ rotate: turn }],
+              color: COLORS.secondary,
+              fontSize: 18,
+              width: 12,
+              textAlign: 'center',
             }}
           >
             ›
-          </Text>
+          </Animated.Text>
           {icon ? <Icon name={icon} size={22} /> : null}
           <Text className="text-base font-semibold text-brown-800">{title}</Text>
         </Pressable>
@@ -65,7 +84,17 @@ export function SectionHeader({
           </Pressable>
         )}
       </View>
-      {expanded && <View className="p-4">{children}</View>}
+      {expanded ? (
+        <Animated.View
+          className="p-4"
+          style={{
+            opacity: open,
+            transform: reduced ? [] : [{ translateY: open.interpolate({ inputRange: [0, 1], outputRange: [-4, 0] }) }],
+          }}
+        >
+          {children}
+        </Animated.View>
+      ) : null}
     </View>
   );
 }

@@ -1,6 +1,6 @@
 import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Button, Card, PetCard, ScreenHeader, ScreenContainer, Icon } from '../components';
+import { Button, Card, PetCard, ScreenHeader, ScreenContainer, Icon, ListSkeleton } from '../components';
 import { useData } from '../contexts';
 import { COLORS } from '../constants';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -21,8 +21,12 @@ export function PetListScreen({ navigation }: Props) {
 
   if (loadingPets) {
     return (
-      <View className="flex-1 items-center justify-center bg-cream-200">
-        <ActivityIndicator size="large" color={COLORS.secondary} />
+      // Placeholder cards shaped like the list that is coming, so the
+      // screen has its layout from the first frame instead of a spinner.
+      <View className="flex-1 bg-cream-200 px-4 pt-12" accessibilityLabel="Loading" aria-busy>
+        <ScreenContainer variant="content">
+          <ListSkeleton count={4} />
+        </ScreenContainer>
       </View>
     );
   }

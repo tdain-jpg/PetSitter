@@ -4,7 +4,7 @@ import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
 import { CheckMark } from '../components/CheckMark';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
-import { Button, Card, ScreenContainer } from '../components';
+import { Button, Card, ScreenContainer, ListSkeleton } from '../components';
 import { useAuth } from '../contexts/AuthContext';
 import { useGuideWithPets } from '../hooks';
 import { dataService } from '../services';
@@ -149,8 +149,8 @@ export function VisitHistoryScreen({ navigation, route }: VisitHistoryScreenProp
       <ScrollView className="flex-1 p-4">
         <ScreenContainer variant="content">
           {loading ? (
-            <View className="py-12 items-center">
-              <ActivityIndicator size="large" color={COLORS.secondary} />
+            <View className="pt-2" accessibilityLabel="Loading" aria-busy>
+              <ListSkeleton count={4} />
             </View>
           ) : failed ? (
             <Card className="mb-4">

@@ -1,5 +1,6 @@
 import { View, Animated } from 'react-native';
 import { useEffect, useRef } from 'react';
+import { NATIVE_DRIVER, useReducedMotion } from '../lib/motion';
 import { COLORS } from '../constants';
 import type { DimensionValue } from 'react-native';
 
@@ -16,27 +17,34 @@ export function Skeleton({
   borderRadius = 4,
   className = '',
 }: SkeletonProps) {
-  const opacity = useRef(new Animated.Value(0.3)).current;
+  const opacity = useRef(new Animated.Value(0.45)).current;
+  const reduced = useReducedMotion();
 
   useEffect(() => {
+    // A pulsing placeholder is motion with no information in it; with
+    // reduced motion it holds still at a mid tone.
+    if (reduced) {
+      opacity.setValue(0.45);
+      return;
+    }
     const animation = Animated.loop(
       Animated.sequence([
         Animated.timing(opacity, {
           toValue: 0.7,
           duration: 800,
-          useNativeDriver: true,
+          useNativeDriver: NATIVE_DRIVER,
         }),
         Animated.timing(opacity, {
           toValue: 0.3,
           duration: 800,
-          useNativeDriver: true,
+          useNativeDriver: NATIVE_DRIVER,
         }),
       ])
     );
 
     animation.start();
     return () => animation.stop();
-  }, [opacity]);
+  }, [opacity, reduced]);
 
   return (
     <Animated.View

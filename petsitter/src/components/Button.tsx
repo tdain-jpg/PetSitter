@@ -56,8 +56,15 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
-      style={{
-        backgroundColor: bgColor,
+      // Pressed and hovered states. A tap used to change nothing until the
+      // next screen arrived, which on a slow connection reads as a missed
+      // tap. Pressed dims and settles the button a touch; hover (web, mouse
+      // only) tints it. No movement beyond a 2% scale, so nothing near it
+      // shifts. hovered comes from react-native-web; native ignores it.
+      style={(state: any) => ({
+        backgroundColor:
+          state.hovered && !isDisabled && variant === 'outline' ? COLORS.primary50 : bgColor,
+        transform: [{ scale: state.pressed && !isDisabled ? 0.98 : 1 }],
         paddingVertical: 12,
         paddingHorizontal: 24,
         // 12 + 12 + a 19px line box lands on 43 — one pixel under every
@@ -68,10 +75,10 @@ export function Button({
         borderRadius: 8,
         alignItems: 'center',
         justifyContent: 'center',
-        opacity: isDisabled ? 0.5 : 1,
+        opacity: isDisabled ? 0.5 : state.pressed ? 0.85 : state.hovered && variant !== 'outline' ? 0.92 : 1,
         borderWidth: variant === 'outline' ? 2 : 0,
         borderColor: borderColor,
-      }}
+      })}
     >
       {loading ? (
         <ActivityIndicator color={textColor} />

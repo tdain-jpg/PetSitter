@@ -3,7 +3,7 @@ import { safeGoBack } from '../lib/goBack';
 import { View, Text, ScrollView, ActivityIndicator, Pressable, RefreshControl, Animated } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
-import { Button, Card, ScreenContainer } from '../components';
+import { Button, Card, ScreenContainer, ListSkeleton } from '../components';
 import { CheckMark } from '../components/CheckMark';
 import { Icon } from '../components/Icon';
 import { IconLabel } from '../components/IconLabel';
@@ -156,8 +156,8 @@ export function SitterTodayScreen({ navigation }: SitterTodayScreenProps) {
       >
         <ScreenContainer variant="content">
           {loading ? (
-            <View className="py-12 items-center">
-              <ActivityIndicator size="large" color={COLORS.secondary} />
+            <View className="pt-2" accessibilityLabel="Loading" aria-busy>
+              <ListSkeleton count={4} />
             </View>
           ) : failed ? (
             /* Distinct from "nothing due": silence here would be a lie with
