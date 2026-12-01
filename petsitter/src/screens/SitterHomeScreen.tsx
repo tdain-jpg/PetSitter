@@ -504,7 +504,7 @@ export function SitterHomeScreen({ navigation }: Props) {
                       {t.household_name} · {tripDates(t)}
                     </Text>
                   </View>
-                  <Text className="text-tan-400 text-xl">›</Text>
+                  <Text className="text-tan-500 text-xl">›</Text>
                 </Pressable>
               ))}
             </Card>

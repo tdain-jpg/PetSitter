@@ -49,7 +49,7 @@ export function Select({
         <Text className={selectedOption ? 'text-brown-800' : 'text-tan-500'}>
           {selectedOption?.label || placeholder}
         </Text>
-        <Text className="text-tan-400">▼</Text>
+        <Text className="text-tan-500">▼</Text>
       </Pressable>
       {error && <Text className="text-accent-500 text-sm mt-1">{error}</Text>}
 

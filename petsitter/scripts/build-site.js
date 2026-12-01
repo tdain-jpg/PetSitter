@@ -249,9 +249,10 @@ const CSS = `
 .pp-pill{display:inline-block;background:var(--cream-deep);color:var(--navy);border-radius:999px;padding:2px 12px;font-size:14px;font-weight:600;text-decoration:none}
 .pp-hero-img{width:100%;height:auto;border-radius:16px;margin:12px 0 24px;display:block}
 .pp-article img{max-width:100%;height:auto;border-radius:12px}
-.pp-article blockquote{border-left:4px solid var(--teal-light);margin:1.2em 0;padding:.2em 1em;background:var(--paper);border-radius:0 8px 8px 0}
+.pp-article blockquote{border:1px solid var(--line);margin:1.2em 0;padding:.7em 1.1em;background:var(--paper);border-radius:12px}
 .pp-article li{margin:.3em 0}
-.pp-cta{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:28px 24px;margin:48px 0}
+.pp-article>p,.pp-article>ul,.pp-article>ol,.pp-article>blockquote,.pp-article>h2,.pp-article>h3{max-width:68ch}
+.pp-cta{border-top:1px solid var(--line);padding:32px 0 0;margin:48px 0}
 .pp-cta>p{margin-top:0}
 .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:20px}
 .plan{background:var(--cream);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column}

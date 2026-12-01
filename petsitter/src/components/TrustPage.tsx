@@ -164,7 +164,7 @@ export function TrustPage({ route, title, intro, lastUpdated, children }: TrustP
                 <Pressable
                   key={page}
                   onPress={() => navigation.navigate(page)}
-                  accessibilityRole="button"
+                  accessibilityRole="link"
                   accessibilityLabel={`Read ${PAGE_LABELS[page]}`}
                   hitSlop={8}
                   style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' }}
@@ -177,7 +177,7 @@ export function TrustPage({ route, title, intro, lastUpdated, children }: TrustP
               ))}
               <Pressable
                 onPress={goHome}
-                accessibilityRole="button"
+                accessibilityRole="link"
                 accessibilityLabel="Back to Pawstructions"
                 hitSlop={8}
                 style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' }}

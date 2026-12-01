@@ -1,8 +1,7 @@
-import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Button, Card, PetCard, ScreenHeader, ScreenContainer, Icon, ListSkeleton } from '../components';
 import { useData } from '../contexts';
-import { COLORS } from '../constants';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { MainStackParamList } from '../navigation/types';
 

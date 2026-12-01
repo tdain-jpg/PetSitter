@@ -501,7 +501,7 @@ export function AdminScreen(_props: Props) {
                         </Text>
                       ))}
                       {users.some((r) => r.is_test) ? (
-                        <Text className="text-gray-500 text-sm">
+                        <Text className="text-tan-500 text-sm">
                           🧪 Test uses: {users.filter((r) => r.is_test).map((r) => r.email || 'unknown').join(', ')}
                         </Text>
                       ) : null}
@@ -590,13 +590,13 @@ export function AdminScreen(_props: Props) {
                 <View className="flex-row py-2 border-b-2 border-tan-200">
                   <Text className="text-tan-600 font-semibold flex-1 mr-3">In the last {usageDays} days</Text>
                   <Text className="text-brown-800 font-semibold text-right" style={{ width: 64 }}>Real</Text>
-                  <Text className="text-gray-500 font-semibold text-right" style={{ width: 64 }}>🧪 Test</Text>
+                  <Text className="text-tan-500 font-semibold text-right" style={{ width: 64 }}>🧪 Test</Text>
                 </View>
                 {usage.map((u) => (
                   <View key={u.label} className="flex-row items-center py-2 border-b border-tan-100">
                     <Text className="text-brown-700 flex-1 mr-3">{u.label}</Text>
                     <Text className="text-brown-800 font-semibold text-right" style={{ width: 64 }}>{u.real}</Text>
-                    <Text className="text-gray-500 text-right" style={{ width: 64 }}>{u.test}</Text>
+                    <Text className="text-tan-500 text-right" style={{ width: 64 }}>{u.test}</Text>
                   </View>
                 ))}
               </Card>

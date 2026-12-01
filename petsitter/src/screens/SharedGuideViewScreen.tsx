@@ -260,7 +260,7 @@ export function SharedGuideViewScreen({ navigation, route }: Props) {
                     <View className="flex-1">
                       <Text className="text-lg font-semibold text-brown-800">{pet.name}</Text>
                       <Text className="text-tan-500 capitalize">{pet.species}</Text>
-                      {pet.breed ? <Text className="text-tan-400 text-sm">{pet.breed}</Text> : null}
+                      {pet.breed ? <Text className="text-tan-500 text-sm">{pet.breed}</Text> : null}
                     </View>
                   </View>
 
@@ -508,7 +508,7 @@ export function SharedGuideViewScreen({ navigation, route }: Props) {
               people who might want one of their own. One link, no pressure,
               at the very end, after the guide has done its job. */}
           <View className="items-center py-8 mb-8">
-            <Text className="text-tan-400 text-sm text-center">
+            <Text className="text-tan-500 text-sm text-center">
               Shared via Pawstructions
             </Text>
             <Pressable

@@ -285,7 +285,7 @@ export function HomeCareScreen({ navigation, route }: Props) {
                   <View className="flex-1">
                     <Text className="font-medium text-brown-800">{system.name}</Text>
                     <Text className="text-tan-500 text-sm capitalize">{system.type.replace('_', ' ')}</Text>
-                    {system.location ? <IconLabel icon="location" size={18} className="text-tan-400 text-sm">{system.location}</IconLabel> : null}
+                    {system.location ? <IconLabel icon="location" size={18} className="text-tan-500 text-sm">{system.location}</IconLabel> : null}
                     {system.instructions ? <Text className="text-tan-600 text-sm mt-1">{system.instructions}</Text> : null}
                   </View>
                   {canEdit && (
@@ -381,7 +381,7 @@ export function HomeCareScreen({ navigation, route }: Props) {
                     {supply.location ? (
                       <IconLabel icon="location" size={18} className="text-tan-500 text-sm">{supply.location}</IconLabel>
                     ) : null}
-                    {supply.quantity ? <Text className="text-tan-400 text-sm">Qty: {supply.quantity}</Text> : null}
+                    {supply.quantity ? <Text className="text-tan-500 text-sm">Qty: {supply.quantity}</Text> : null}
                   </View>
                   {canEdit && (
                   <Pressable

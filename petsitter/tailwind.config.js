@@ -93,7 +93,10 @@ module.exports = {
           200: '#DCE3EB',
           300: '#C2CDD9',
           400: '#9FAEBF',
-          500: '#62758B',
+          // Darkened from #62758B (4.05:1 on cream-200, under AA) to clear
+          // 4.5:1 on every cream and teal-tint surface text sits on. Used for
+          // secondary text in 220+ places, so the fix lives in the token.
+          500: '#576A80',
           600: '#4F6072',
           700: '#3E4C5B',
           800: '#2F3A46',

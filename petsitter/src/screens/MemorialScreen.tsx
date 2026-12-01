@@ -96,7 +96,7 @@ export function MemorialScreen({ navigation }: Props) {
                       {pet.breed || pet.species}
                     </Text>
                     {pet.deceased_date && (
-                      <Text className="text-tan-400 text-sm">
+                      <Text className="text-tan-500 text-sm">
                         {/* parseLocalDate, NOT new Date(): the bare string
                             constructor parses 'YYYY-MM-DD' as UTC midnight, so
                             every user west of UTC saw the day BEFORE the one

@@ -285,11 +285,11 @@ export function CheatSheetView({
           resizeMode="contain"
           accessibilityLabel="Pawstructions"
         />
-        <Text className="text-tan-400 text-xs mt-2" style={{ letterSpacing: 2 }}>
+        <Text className="text-tan-500 text-xs mt-2" style={{ letterSpacing: 2 }}>
           AI CHEAT SHEET
         </Text>
         {generatedAt && (
-          <Text className="text-tan-400 text-xs mt-1">
+          <Text className="text-tan-500 text-xs mt-1">
             Generated {new Date(generatedAt).toLocaleString()}
           </Text>
         )}

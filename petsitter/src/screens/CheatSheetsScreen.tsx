@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import { View, Text, ScrollView, Pressable, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, Pressable } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Button, Card, ScreenContainer, ScreenHeader, Icon, ListSkeleton } from '../components';
 import { useData } from '../contexts';
-import { COLORS } from '../constants';
 import { formatDate } from '../lib/dates';
 import { friendlyError } from '../lib/errors';
 import { showAlert } from '../lib/showAlert';
@@ -107,7 +106,7 @@ export function CheatSheetsScreen({ navigation }: Props) {
                         {guide.title}
                       </Text>
                       <Text
-                        className={generatedAt ? 'text-tan-500 text-sm' : 'text-tan-400 text-sm'}
+                        className={generatedAt ? 'text-tan-500 text-sm' : 'text-tan-500 text-sm'}
                       >
                         {written}
                       </Text>

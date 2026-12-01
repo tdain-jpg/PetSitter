@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { safeGoBack } from '../lib/goBack';
-import { View, Text, ScrollView, ActivityIndicator, Pressable, RefreshControl, Animated } from 'react-native';
+import { View, Text, ScrollView, Pressable, RefreshControl, Animated } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
 import { Button, Card, ScreenContainer, ListSkeleton } from '../components';

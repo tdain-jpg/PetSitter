@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { safeGoBack } from '../lib/goBack';
-import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView } from 'react-native';
 import { CheckMark } from '../components/CheckMark';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
@@ -10,7 +10,6 @@ import { useGuideWithPets } from '../hooks';
 import { dataService } from '../services';
 import { buildGeneratedTasks } from '../lib/routineTasks';
 import { formatDate } from '../lib/dates';
-import { COLORS } from '../constants';
 import type { TaskCompletion } from '../types';
 import type { VisitHistoryScreenProps } from '../navigation/types';
 

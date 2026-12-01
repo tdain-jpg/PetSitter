@@ -611,7 +611,7 @@ export function DailyRoutineScreen({ navigation, route }: Props) {
                           </Text>
                         ) : null}
                         {task.notes ? (
-                          <Text className={`text-sm italic ${completed ? 'text-primary-500' : 'text-tan-400'}`}>
+                          <Text className={`text-sm italic ${completed ? 'text-primary-500' : 'text-tan-500'}`}>
                             Note: {task.notes}
                           </Text>
                         ) : null}

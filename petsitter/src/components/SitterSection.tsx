@@ -197,7 +197,7 @@ export function SitterSection({ householdId, isOwner }: SitterSectionProps) {
                     <>
                       <Text className="text-sm text-green-600">Has access</Text>
                       {sitter.ends_on && (
-                        <Text className="text-xs text-gray-500 ml-2">Until {formatDate(sitter.ends_on)}</Text>
+                        <Text className="text-xs text-tan-500 ml-2">Until {formatDate(sitter.ends_on)}</Text>
                       )}
                     </>
                   ) : (
@@ -214,7 +214,7 @@ export function SitterSection({ householdId, isOwner }: SitterSectionProps) {
           ))}
         </View>
       ) : (
-        <Text className="text-center py-4 text-gray-500">No sitters connected yet.</Text>
+        <Text className="text-center py-4 text-tan-500">No sitters connected yet.</Text>
       )}
 
       <View className="mt-4">

@@ -311,7 +311,7 @@ export function LandingScreen({ navigation }: Props) {
           <ScreenContainer variant="content">
           <View className="items-center">
             <Text style={{ color: COLORS.cream }} className="text-2xl font-bold text-center mb-2">
-              Ready to Travel with Peace of Mind?
+              Ready for your next trip?
             </Text>
             <Text style={{ color: COLORS.white }} className="text-center mb-6">
               Create your first pet care guide in minutes. It's free to get started.
@@ -354,7 +354,7 @@ export function LandingScreen({ navigation }: Props) {
                 <Pressable
                   key={link.route}
                   onPress={() => openRootScreen(link.route)}
-                  accessibilityRole="button"
+                  accessibilityRole="link"
                   accessibilityLabel={link.label}
                   hitSlop={8}
                   style={{ minHeight: 44 }}

@@ -9,7 +9,7 @@ import {
   Platform,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Button, Card, ScreenContainer, Icon, IconLabel } from '../components';
+import { Button, Card, ScreenContainer, Icon } from '../components';
 import { useData } from '../contexts';
 import { COLORS, WEB_BASE_URL } from '../constants';
 import { showAlert, showConfirm } from '../lib/dialogs';
@@ -267,7 +267,7 @@ export function ShareGuideScreen({ navigation, route }: Props) {
                       >
                         {shareUrlFor(link.code)}
                       </Text>
-                      <Text className="text-tan-400 text-sm">
+                      <Text className="text-tan-500 text-sm">
                         Created {new Date(link.created_at).toLocaleDateString()}
                       </Text>
                       {link.expires_at && (
@@ -325,7 +325,7 @@ export function ShareGuideScreen({ navigation, route }: Props) {
                   className="bg-tan-100 rounded-lg p-3 mb-2 opacity-60"
                 >
                   <Text className="font-mono text-tan-500">{link.code}</Text>
-                  <Text className="text-tan-400 text-sm">
+                  <Text className="text-tan-500 text-sm">
                     Deactivated • Views: {link.view_count}
                   </Text>
                 </View>

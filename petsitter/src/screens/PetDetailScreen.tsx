@@ -424,7 +424,7 @@ export function PetDetailScreen({ navigation, route }: Props) {
             )}
             <Text className="text-2xl font-bold text-brown-800 mt-4">{pet.name}</Text>
             {pet.nicknames && (
-              <Text className="text-tan-400 text-sm">"{pet.nicknames}"</Text>
+              <Text className="text-tan-500 text-sm">"{pet.nicknames}"</Text>
             )}
             <Text className="text-tan-500 capitalize">
               {pet.breed || pet.species}
@@ -633,7 +633,7 @@ export function PetDetailScreen({ navigation, route }: Props) {
                   </View>
                   <Text className="text-tan-600">{schedule.food_type}</Text>
                   {schedule.notes ? (
-                    <Text className="text-tan-400 text-sm mt-1">{schedule.notes}</Text>
+                    <Text className="text-tan-500 text-sm mt-1">{schedule.notes}</Text>
                   ) : null}
                 </View>
               ))}
@@ -681,16 +681,16 @@ export function PetDetailScreen({ navigation, route }: Props) {
                     {med.dosage} - {med.frequency}
                   </Text>
                   {med.times && med.times.filter((t) => t).length > 0 && (
-                    <Text className="text-tan-400 text-sm">
+                    <Text className="text-tan-500 text-sm">
                       {med.times.filter((t) => t).length === 1 ? 'Time' : 'Times'}:{' '}
                       {med.times.filter((t) => t).map(formatTaskTime).join(', ')}
                     </Text>
                   )}
                   {med.with_food && (
-                    <Text className="text-tan-400 text-sm">Give with food</Text>
+                    <Text className="text-tan-500 text-sm">Give with food</Text>
                   )}
                   {med.notes ? (
-                    <Text className="text-tan-400 text-sm mt-1">{med.notes}</Text>
+                    <Text className="text-tan-500 text-sm mt-1">{med.notes}</Text>
                   ) : null}
                 </View>
               ))}

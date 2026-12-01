@@ -389,7 +389,7 @@ export function SettingsScreen({ navigation }: Props) {
                 Share pets and guides with family, and invite members
               </Text>
             </View>
-            <Text className="text-tan-400 text-xl">›</Text>
+            <Text className="text-tan-500 text-xl">›</Text>
           </Pressable>
         </Card>
 
@@ -409,7 +409,7 @@ export function SettingsScreen({ navigation }: Props) {
                   Your name, phone and photo, as the households you look after see them.
                 </Text>
               </View>
-              <Text className="text-tan-400 text-xl">›</Text>
+              <Text className="text-tan-500 text-xl">›</Text>
             </Pressable>
           </Card>
         ) : null}
@@ -430,7 +430,7 @@ export function SettingsScreen({ navigation }: Props) {
                   Address, phone numbers, contacts and codes. Every new guide starts with these.
                 </Text>
               </View>
-              <Text className="text-tan-400 text-xl">›</Text>
+              <Text className="text-tan-500 text-xl">›</Text>
             </Pressable>
           </Card>
         ) : null}
@@ -450,7 +450,7 @@ export function SettingsScreen({ navigation }: Props) {
                   {deceasedPets.length} {deceasedPets.length === 1 ? 'pet' : 'pets'} in memorial
                 </Text>
               </View>
-              <Text className="text-tan-400 text-xl">›</Text>
+              <Text className="text-tan-500 text-xl">›</Text>
             </Pressable>
           </Card>
         )}
@@ -505,7 +505,7 @@ export function SettingsScreen({ navigation }: Props) {
                   Users, where they came from, feedback, paid accounts, and what gets used.
                 </Text>
               </View>
-              <Text className="text-tan-400 text-xl">›</Text>
+              <Text className="text-tan-500 text-xl">›</Text>
             </Pressable>
           </Card>
         ) : null}
@@ -548,7 +548,7 @@ export function SettingsScreen({ navigation }: Props) {
                 <Text className="text-brown-800 font-medium">{link.label}</Text>
                 <Text className="text-tan-500 text-sm">{link.description}</Text>
               </View>
-              <Text className="text-tan-400 text-xl">›</Text>
+              <Text className="text-tan-500 text-xl">›</Text>
             </Pressable>
           ))}
         </Card>

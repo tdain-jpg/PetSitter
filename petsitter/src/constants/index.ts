@@ -40,7 +40,7 @@ export const COLORS = {
   brownDark: '#263544',
 
   // Castles & Currents brand — blue-gray mist (secondary text, borders)
-  tan: '#62758B',
+  tan: '#576A80', // matches tailwind tan-500 (darkened for AA)
   tanLight: '#9FAEBF',
   tanDark: '#4F6072',
 
@@ -64,7 +64,7 @@ export const COLORS = {
   // Text colors
   text: '#263544',
   textLight: '#56687C',
-  textMuted: '#62758B',
+  textMuted: '#576A80',
 
   // Border colors
   border: '#DCE3EB',

@@ -156,7 +156,7 @@ export function CheckinFeed({ householdId, canPost = true }: CheckinFeedProps) {
   if (loading) {
     return (
       <View className="p-4">
-        <Text className="text-gray-500">Loading updates...</Text>
+        <Text className="text-tan-500">Loading updates...</Text>
       </View>
     );
   }
@@ -185,7 +185,7 @@ export function CheckinFeed({ householdId, canPost = true }: CheckinFeedProps) {
       )}
 
       {checkins.length === 0 ? (
-        <Text className="p-4 text-gray-500">
+        <Text className="p-4 text-tan-500">
           {canPost 
             ? "No updates yet. Post one to let the household know how things are going." 
             : "No updates yet."}
@@ -196,7 +196,7 @@ export function CheckinFeed({ householdId, canPost = true }: CheckinFeedProps) {
           <Card className="mb-3 p-4">
             <Text className="text-gray-800">{checkin.note}</Text>
             <View className="flex-row justify-between items-center mt-2">
-              <Text className="text-xs text-gray-500">
+              <Text className="text-xs text-tan-500">
                 {/* is_mine FIRST: seeing your own address quoted back at you
                     reads like somebody else wrote it.
                     Everyone else gets a NAME, not an address. This used to
