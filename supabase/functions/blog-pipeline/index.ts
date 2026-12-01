@@ -55,6 +55,37 @@ const NO_REPEAT_DAYS = 90;
 const LOW_TOPICS = 8;
 const MIN_WORDS = 800;
 
+// Tim's voice. Every article and caption is written as Tim, in the first
+// person. Built from his own writing (his saved email style plus his
+// "Gift of Vision" letter) on 2026-12-01; edit here when he gives feedback on
+// how a draft sounds.
+const VOICE = `Write as Tim, the founder of Pawstructions, in the first person. Tim's writing is thoughtful, personal and reflective. He doesn't just tell people what something is or does; he helps them see why it matters and where they fit into something larger. It should read like a real person talking, not like a blog post an AI drafted.
+
+How Tim writes:
+1. He starts with an idea, not an announcement. Open with a short reflection or observation about pets, people or travel that leads naturally into the practical subject. Never open by announcing the topic or the article.
+2. He connects everyday things to larger ideas. A leash, a feeding note on the fridge or a sitter's text becomes a way of thinking about trust, responsibility, love or letting go.
+3. He acknowledges uncertainty. He doesn't pretend to have every answer. He says when rules vary, when there's no single right choice, and when the reader knows their own pet better than any guide.
+4. His gratitude and warmth are specific and understated, never gushing.
+5. He ends with a memorable thought: one or two short, quiet sentences that stay with the reader. No summary, no "in conclusion", no sales line as the last word.
+
+Mechanics:
+- Plain, concrete words. Mid-length sentences, with a short one now and then for emphasis.
+- Explains why in the same breath ("because ...").
+- Contractions, but not every time.
+- Calm and even. No exclamation marks, no emoji in the article, no hype.
+- Never use em dashes or en dashes. Use a comma, a period or a new sentence.
+- Never build "it's not X, it's Y" or "not just X, but Y" contrasts.
+- Avoid these words and phrases: leverage, delve, dive in, journey, navigate, unlock, elevate, seamless, robust, game-changer, ultimate, must-have, peace of mind, furry friend, fur baby, pawsome, quietly, honestly (as filler), "whether you're", "in this article", "let's explore", "it's important to note", "at the end of the day".
+- Don't write lists of exactly three adjectives, and don't stack rhetorical questions.
+
+Honesty about Tim's life: Tim has two dogs, Clark and Lillee, and you may mention them by name now and then. Never invent anything that happened to Tim, his dogs, his family or anyone else: no made-up trips, emergencies, conversations, sitters or memories. Use reflection, observation and "I've come to believe" thinking instead of invented stories.
+
+The middle of the article still has to be genuinely useful: practical, specific steps and checklists a reader can act on. The voice frames the help; it doesn't replace it.`;
+
+// Words that give away an AI draft. Found ones are listed at the top of the
+// approval email so Tim can see them before approving.
+const VOICE_FLAGS = ['delve', 'leverage', 'dive in', 'journey', 'navigate', 'unlock', 'elevate', 'seamless', 'robust', 'game-changer', 'ultimate', 'must-have', 'peace of mind', 'furry friend', 'fur baby', 'pawsome', 'quietly', "whether you're", 'in this article', "let's explore", "it's important to note", "at the end of the day", "it's not just", '!'];
+
 // Phrases that mean the model answered the prompt instead of writing the post.
 const ECHO_PHRASES = ['please provide', 'as an ai', "i'm sorry, but", 'i cannot help', 'here is the article', "here's the article"];
 
@@ -386,14 +417,17 @@ function validate(draft: Draft): string[] {
   return problems;
 }
 
-async function draft(db: SupabaseClient, anthropic: Anthropic, mail: Mailer) {
-  let topic = await pickTopic(db);
-  if (!topic) {
-    await research(db, anthropic);
-    topic = await pickTopic(db);
-    if (!topic) throw new Error('no topics left even after a research pass');
-  }
+interface Topic {
+  id: string;
+  title: string;
+  angle: string | null;
+  pillar: string;
+  cta: string;
+}
 
+// Writes one article plus its Facebook posts for a topic, in Tim's voice, and
+// runs the checks. Used by both draft (new topic) and redraft (same topic).
+async function writeArticle(anthropic: Anthropic, topic: Topic): Promise<Draft> {
   const cta =
     topic.cta === 'pro'
       ? 'The reader is a professional pet sitter. Pawstructions Pro ($9/month or $79/year after a 30-day free trial) keeps every client guide, routine and vet detail on their phone, with check-ins and photos that reassure owners.'
@@ -413,7 +447,7 @@ Article rules:
 - 1000 to 1500 words of Markdown. Start with a short, warm opening that names the real situation. Use ## headings, short paragraphs, and bulleted or numbered lists where they help. Practical and specific.
 - Do not start the body with a # heading; the title is shown separately.
 - No invented statistics, studies, quotes, prices, laws, airline or hotel policies. When rules vary (airlines, hotels, countries), say so and tell the reader to check with the provider.
-- American English. Friendly, calm, confident. No hype words (ultimate, game-changer, must-have). Do not use em dashes.
+- American English, in Tim's voice (below).
 - No raw HTML.
 
 Also return:
@@ -427,15 +461,34 @@ Also return:
   2. format "steps", day 2: a 4 to 5 image story. headline is the hook on image one; each line is one step shown on its own image.
   3. format "problem_fix" or "myth", day 4: one real problem and its fix, or one common myth corrected.
   4. format "question", day 6: one open question that invites owners to share their own experience, with a short headline for the image.
-  For every post: caption under 90 words that opens with a real situation, gives two or three useful lines, and ends with an open question; end the caption with "Full guide in the first comment." except on the question post. first_comment is the comment text that will carry the link; write {{URL}} where the link goes. Lines on images are under 8 words each. One emoji at most per caption, and no hashtags. Never use engagement bait such as "comment YES", "tag a friend" or "like if".`;
+  For every post: caption under 90 words that opens with a real situation, gives two or three useful lines, and ends with an open question; end the caption with "Full guide in the first comment." except on the question post. first_comment is the comment text that will carry the link; write {{URL}} where the link goes. Lines on images are under 8 words each. One emoji at most per caption, and no hashtags. Never use engagement bait such as "comment YES", "tag a friend" or "like if". Captions are in Tim's voice too.
 
-  const result = await askClaude<Draft>(anthropic, prompt, DRAFT_SCHEMA, 'medium');
+Tim's voice:
+${VOICE}`;
+
+  const result = await askClaude<Draft>(anthropic, prompt, DRAFT_SCHEMA, 'high');
   const problems = validate(result);
   if (problems.length) throw new Error(`draft rejected by checks: ${problems.join('; ')}`);
+  return result;
+}
 
-  let slug = slugify(result.slug || result.title) || slugify(result.title);
-  const { data: clash } = await db.from('blog_drafts').select('slug').like('slug', `${slug}%`);
-  if (clash?.some((c) => c.slug === slug)) slug = `${slug}-${(clash?.length ?? 0) + 1}`;
+async function uniqueSlug(db: SupabaseClient, wanted: string, ownId?: string): Promise<string> {
+  const slug = slugify(wanted);
+  const { data: clash } = await db.from('blog_drafts').select('id, slug').like('slug', `${slug}%`);
+  const others = (clash ?? []).filter((c) => c.id !== ownId);
+  return others.some((c) => c.slug === slug) ? `${slug}-${others.length + 1}` : slug;
+}
+
+async function draft(db: SupabaseClient, anthropic: Anthropic, mail: Mailer) {
+  let topic = await pickTopic(db);
+  if (!topic) {
+    await research(db, anthropic);
+    topic = await pickTopic(db);
+    if (!topic) throw new Error('no topics left even after a research pass');
+  }
+  const result = await writeArticle(anthropic, topic);
+
+  const slug = await uniqueSlug(db, slugify(result.slug) ? result.slug : result.title);
 
   const token = randomToken();
   const { data: row, error } = await db
@@ -516,13 +569,24 @@ async function sendEmail(
   if (!res.ok) throw new Error(`brevo ${res.status}: ${(await res.text().catch(() => '')).slice(0, 300)}`);
 }
 
+function voiceFlags(d: Draft): string[] {
+  const text = [d.title, d.description, d.body, ...d.social.map((p) => p.caption)].join('\n').toLowerCase();
+  const found = VOICE_FLAGS.filter((w) => text.includes(w));
+  if (/[\u2013\u2014]/.test(text)) found.push('dashes');
+  return found;
+}
+
 async function sendApprovalEmail(mail: Mailer, id: string, token: string, d: Draft & { pillar: string }, waiting: number) {
   const link = (decision: string) => `${REVIEW_URL}?id=${id}&t=${token}&d=${decision}`;
   const low =
     waiting < LOW_TOPICS
       ? `<p style="background:#FBF0EF;border-radius:8px;padding:10px 14px;color:#6F2C28;">Only ${waiting} topics left in the queue. The Sunday research run will add more; if that run fails, this number will keep dropping.</p>`
       : '';
-  const body = `<p style="margin:0 0 6px;color:#5C6B7A;">${escapeHtml(PILLAR_NAMES[d.pillar])} · ${wordCount(d.body)} words · ${waiting} topics waiting</p>
+  const flags = voiceFlags(d);
+  const flagNote = flags.length
+    ? `<p style="background:#FBF0EF;border-radius:8px;padding:10px 14px;color:#6F2C28;">Voice check found: ${flags.map((f) => `"${escapeHtml(f)}"`).join(', ')}. Reject or reply with notes if it doesn't sound like you.</p>`
+    : '';
+  const body = `${flagNote}<p style="margin:0 0 6px;color:#5C6B7A;">${escapeHtml(PILLAR_NAMES[d.pillar])} · ${wordCount(d.body)} words · ${waiting} topics waiting</p>
 <p style="margin:0 0 18px;">${escapeHtml(d.description)}</p>
 ${low}
 <p style="margin:0 0 22px;">${button('Approve and publish', link('approve'), '#1E3A5F')}${button('Reject', link('reject'), '#8B3833')}</p>
@@ -612,6 +676,45 @@ Deno.serve(async (req) => {
         await sendApprovalEmail(mail, row.id, token, row as Draft & { pillar: string }, waiting);
       }
       return json(200, { resent: (rows ?? []).length, waiting });
+    }
+
+    // Rewrite the newest pending draft on the same topic (e.g. after the voice
+    // rules change), replace it in place and email it again with fresh links.
+    if (action === 'redraft') {
+      const { data: row } = await db
+        .from('blog_drafts')
+        .select('id, topic_id')
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (!row?.topic_id) return json(404, { error: 'no_pending_draft' });
+      const { data: topic } = await db
+        .from('blog_topics')
+        .select('id, title, angle, pillar, cta')
+        .eq('id', row.topic_id)
+        .single();
+      if (!topic) return json(404, { error: 'topic_missing' });
+      const result = await writeArticle(anthropic, topic as Topic);
+      const slug = await uniqueSlug(db, slugify(result.slug) ? result.slug : result.title, row.id);
+      const token = randomToken();
+      const { error } = await db
+        .from('blog_drafts')
+        .update({
+          slug,
+          title: result.title.trim(),
+          description: result.description.trim(),
+          tags: result.tags.slice(0, 6),
+          body: result.body.trim(),
+          banner: result.banner,
+          social: result.social.slice(0, 5),
+          token_hash: await sha256(token),
+        })
+        .eq('id', row.id);
+      if (error) throw new Error(`saving the redraft failed: ${error.message}`);
+      const waiting = await countWaiting(db);
+      await sendApprovalEmail(mail, row.id, token, { ...result, slug, pillar: topic.pillar }, waiting);
+      return json(200, { id: row.id, slug, words: wordCount(result.body), flags: voiceFlags(result) });
     }
 
     if (action === 'next') {

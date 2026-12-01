@@ -31,7 +31,7 @@ on:
       step:
         description: Which step to run
         type: choice
-        options: [research, draft, resend, publish]
+        options: [research, draft, redraft, resend, publish]
         default: draft
 
 concurrency:
@@ -74,23 +74,25 @@ jobs:
           [ "${http}" = "200" ] || { echo "::error::draft failed with HTTP ${http}"; exit 1; }
 
   resend:
-    # Manual only: re-email approval links for drafts still waiting, e.g.
-    # after an email failure. No new article is written.
-    if: inputs.step == 'resend'
+    # Manual only. resend: re-email approval links for drafts still waiting
+    # (e.g. after an email failure), no new writing. redraft: rewrite the
+    # newest pending draft on the same topic and email it again.
+    if: inputs.step == 'resend' || inputs.step == 'redraft'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - name: Re-send approval emails
+      - name: Re-send (or rewrite) approval emails
         env:
           CRON_SECRET: ${{ secrets.NOTIFY_CRON_SECRET }}
+          STEP: ${{ inputs.step }}
         run: |
           set -euo pipefail
-          http=$(curl -s --max-time 120 -o /tmp/out.json -w '%{http_code}' -X POST \
+          http=$(curl -s --max-time 400 -o /tmp/out.json -w '%{http_code}' -X POST \
             'https://hitivpxzlajymxwtzmam.supabase.co/functions/v1/blog-pipeline' \
             -H "x-cron-secret: ${CRON_SECRET}" -H 'Content-Type: application/json' \
-            -d '{"action":"resend"}') || http=000
-          echo "resend: HTTP ${http} $(cat /tmp/out.json 2>/dev/null)"
-          [ "${http}" = "200" ] || { echo "::error::resend failed with HTTP ${http}"; exit 1; }
+            -d "{\"action\":\"${STEP}\"}") || http=000
+          echo "${STEP}: HTTP ${http} $(cat /tmp/out.json 2>/dev/null)"
+          [ "${http}" = "200" ] || { echo "::error::${STEP} failed with HTTP ${http}"; exit 1; }
 
   publish:
     if: github.event.schedule == '0 14 * * 2,5' || inputs.step == 'publish'
