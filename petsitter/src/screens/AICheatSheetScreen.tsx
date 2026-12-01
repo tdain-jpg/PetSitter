@@ -1,4 +1,6 @@
 import { useCallback, useState, useEffect } from 'react';
+import { useFlash } from '../lib/motion';
+import { CheatSheetDrafting } from '../components/CheatSheetDrafting';
 import { safeGoBack } from '../lib/goBack';
 import {
   View,
@@ -294,6 +296,8 @@ export function AICheatSheetScreen({ navigation, route }: Props) {
     }
   };
 
+  const [copied, flashCopied] = useFlash<boolean>();
+
   const handleCopyToClipboard = async () => {
     if (!cheatSheet) return;
 
@@ -316,7 +320,7 @@ export function AICheatSheetScreen({ navigation, route }: Props) {
       const asPlainText = markdownToPlainText(filled);
 
       if (await copyToClipboard(asPlainText)) {
-        showAlert('Copied', 'Cheat sheet copied to clipboard!');
+        flashCopied(true, 'Cheat sheet copied');
         return;
       }
 
@@ -374,7 +378,11 @@ export function AICheatSheetScreen({ navigation, route }: Props) {
             <Button title="← Back" onPress={() => safeGoBack(navigation)} variant="outline" />
             {cheatSheet ? (
               <View className="flex-row" style={{ gap: 8 }}>
-                <Button title="📋 Copy" onPress={handleCopyToClipboard} variant="secondary" />
+                <Button
+                  title={copied ? 'Copied' : 'Copy'}
+                  onPress={handleCopyToClipboard}
+                  variant={copied ? 'primary' : 'secondary'}
+                />
                 {/* Print/export lives HERE as well as on the guide. The moment
                     you most want this on paper is the moment you have just
                     read it, and sending someone back two screens to find
@@ -404,7 +412,11 @@ export function AICheatSheetScreen({ navigation, route }: Props) {
         {resolvedGuide ? (
           <MissingPetsNotice guide={resolvedGuide} canEdit={canEdit} />
         ) : null}
-        {!cheatSheet ? (
+        {/* While the AI writes, the page shows a sheet being written, for a
+            first sheet and a rewrite alike. */}
+        {generating ? (
+          <CheatSheetDrafting />
+        ) : !cheatSheet ? (
           showCrownPaywall ? (
             <Card className="items-center py-8 bg-warm-50 border-warm-300">
               <Text className="text-xl font-semibold text-brown-800 mb-2 text-center">

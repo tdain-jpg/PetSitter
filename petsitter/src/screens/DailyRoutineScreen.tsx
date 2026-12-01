@@ -12,6 +12,7 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { Button, Card, Input, Select, ScreenContainer, SwitchRow, TimeField } from '../components';
 import { PetCareSheet, type PetCareKind } from '../components/PetCareSheet';
+import { CheckMark } from '../components/CheckMark';
 import { useAuth, useData } from '../contexts';
 import { useGuideWithPets } from '../hooks';
 import { parseLocalDate, toLocalDateKey } from '../lib/dates';
@@ -140,7 +141,14 @@ export function DailyRoutineScreen({ navigation, route }: Props) {
     [generatedTasks, customTasks]
   );
 
+  // The state a tap just asked for, shown at once while the write is in
+  // flight. Dropped when the write settles: on success the real completion
+  // row has replaced it, on failure the checkbox falls back to the server's
+  // answer and the alert says why.
+  const [optimistic, setOptimistic] = useState<Record<string, boolean>>({});
+
   const isTaskCompleted = (taskId: string) => {
+    if (taskId in optimistic) return optimistic[taskId];
     return completions.some((c) => c.task_id === taskId);
   };
 
@@ -189,6 +197,7 @@ export function DailyRoutineScreen({ navigation, route }: Props) {
     pendingTaskIds.current.add(task.id);
 
     const isCompleted = isTaskCompleted(task.id);
+    setOptimistic((o) => ({ ...o, [task.id]: !isCompleted }));
     try {
       if (isCompleted) {
         await markTaskIncomplete(guideId, task.id, selectedDate);
@@ -210,11 +219,15 @@ export function DailyRoutineScreen({ navigation, route }: Props) {
         ]);
       }
     } catch (err: any) {
-      // State is only mutated after a successful write, so the checkbox
-      // stays in its pre-tap state — just tell the user why.
+      // Completions are only mutated after a successful write, so dropping
+      // the optimistic entry below returns the checkbox to its pre-tap state.
       showAlert('Error', friendlyError(err, 'Failed to update the task. Please try again.'));
     } finally {
       pendingTaskIds.current.delete(task.id);
+      setOptimistic((o) => {
+        const { [task.id]: _drop, ...rest } = o;
+        return rest;
+      });
     }
   };
 
@@ -569,12 +582,8 @@ export function DailyRoutineScreen({ navigation, route }: Props) {
                         completed ? 'bg-primary-50 border-primary-200' : 'bg-cream-50 border-tan-200'
                       }`}
                     >
-                      <View
-                        className={`w-6 h-6 rounded-full border-2 mr-3 items-center justify-center ${
-                          completed ? 'bg-primary-500 border-primary-500' : 'border-tan-300'
-                        }`}
-                      >
-                        {completed && <Text className="text-white text-xs">✓</Text>}
+                      <View className="mr-3">
+                        <CheckMark checked={completed} size={26} />
                       </View>
                       <View className="flex-1">
                         <View className="flex-row items-center gap-2">

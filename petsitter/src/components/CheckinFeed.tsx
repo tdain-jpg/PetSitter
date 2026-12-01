@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text } from 'react-native';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { View, Text, Animated, AppState, Platform } from 'react-native';
 import { Button } from './Button';
 import { Card } from './Card';
 import { Input } from './Input';
@@ -8,6 +8,17 @@ import { showConfirm } from '../lib/dialogs';
 import { useData } from '../contexts';
 import { Checkin } from '../types';
 import { personNameFromEmail } from '../utils';
+import { COLORS } from '../constants';
+import { DURATION, EASE_OUT, NATIVE_DRIVER, useReducedMotion } from '../lib/motion';
+
+/**
+ * How often an open feed looks for new check-ins. Updates arrive while the
+ * owner is watching instead of only after a reload. Polling rather than a
+ * realtime subscription: realtime needs the table added to Supabase's
+ * publication (a database change), and a note about a walk does not need
+ * to land within the second.
+ */
+const POLL_MS = 30_000;
 
 interface CheckinFeedProps {
   householdId: string;
@@ -22,24 +33,58 @@ export function CheckinFeed({ householdId, canPost = true }: CheckinFeedProps) {
   const [newNote, setNewNote] = useState('');
   const [posting, setPosting] = useState(false);
   const { getCheckins, addCheckin, deleteCheckin } = useData();
+  // Ids already on screen. Anything outside this set on a later load is new
+  // and arrives with an animation; the first load fills it silently, so
+  // opening the feed does not animate every old update at once.
+  const seen = useRef<Set<string> | null>(null);
+  const [fresh, setFresh] = useState<Set<string>>(new Set());
+
+  const loadCheckins = useCallback(
+    async (quiet = false) => {
+      try {
+        if (!quiet) {
+          setLoading(true);
+          setError(null);
+        }
+        const data = await getCheckins(householdId);
+        if (seen.current) {
+          const known = seen.current;
+          const arrived = data.filter((c) => !known.has(c.id)).map((c) => c.id);
+          if (arrived.length) setFresh(new Set(arrived));
+        }
+        seen.current = new Set(data.map((c) => c.id));
+        setCheckins(data);
+      } catch (err) {
+        // A failed background poll keeps what is already on screen; only a
+        // load the person asked for reports the failure.
+        if (!quiet) {
+          setError('Could not load updates');
+          console.error(err);
+        }
+      } finally {
+        if (!quiet) setLoading(false);
+      }
+    },
+    [getCheckins, householdId]
+  );
 
   useEffect(() => {
-    loadCheckins();
-  }, [householdId]);
+    seen.current = null;
+    void loadCheckins();
+  }, [loadCheckins]);
 
-  const loadCheckins = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const data = await getCheckins(householdId);
-      setCheckins(data);
-    } catch (err) {
-      setError('Could not load updates');
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Poll while the feed is open and the app is in front. A hidden tab or a
+  // backgrounded phone asks nothing of the server.
+  useEffect(() => {
+    const visible = () =>
+      Platform.OS === 'web'
+        ? typeof document === 'undefined' || document.visibilityState === 'visible'
+        : AppState.currentState === 'active';
+    const timer = setInterval(() => {
+      if (visible()) void loadCheckins(true);
+    }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [loadCheckins]);
 
   const handlePost = async () => {
     if (!newNote.trim()) {
@@ -55,7 +100,7 @@ export function CheckinFeed({ householdId, canPost = true }: CheckinFeedProps) {
         guideId: null
       });
       setNewNote('');
-      await loadCheckins();
+      await loadCheckins(true);
     } catch (err) {
       showAlert('Could not post', (err as Error).message);
     } finally {
@@ -75,7 +120,7 @@ export function CheckinFeed({ householdId, canPost = true }: CheckinFeedProps) {
 
     try {
       await deleteCheckin(id);
-      await loadCheckins();
+      await loadCheckins(true);
     } catch (err) {
       showAlert('Could not delete', (err as Error).message);
     }
@@ -102,7 +147,7 @@ export function CheckinFeed({ householdId, canPost = true }: CheckinFeedProps) {
       <View className="p-4">
         <Text className="text-gray-700">{error}</Text>
         <View className="mt-2">
-          <Button title="Try again" onPress={loadCheckins} />
+          <Button title="Try again" onPress={() => void loadCheckins()} />
         </View>
       </View>
     );
@@ -147,7 +192,8 @@ export function CheckinFeed({ householdId, canPost = true }: CheckinFeedProps) {
         </Text>
       ) : (
         checkins.map(checkin => (
-          <Card key={checkin.id} className="mb-3 p-4">
+          <Arrival key={checkin.id} active={fresh.has(checkin.id)}>
+          <Card className="mb-3 p-4">
             <Text className="text-gray-800">{checkin.note}</Text>
             <View className="flex-row justify-between items-center mt-2">
               <Text className="text-xs text-gray-500">
@@ -173,8 +219,68 @@ export function CheckinFeed({ householdId, canPost = true }: CheckinFeedProps) {
               )}
             </View>
           </Card>
+          </Arrival>
         ))
       )}
     </View>
+  );
+}
+
+/**
+ * A check-in that was not there a moment ago. It drops in from just above
+ * and carries a teal ring that fades over a second and a half, so an owner
+ * glancing back at the screen can tell which update is new. With reduced
+ * motion there is no drop, only the ring.
+ */
+function Arrival({ active, children }: { active: boolean; children: React.ReactNode }) {
+  const reduced = useReducedMotion();
+  const enter = useRef(new Animated.Value(active ? 0 : 1)).current;
+  const wash = useRef(new Animated.Value(active ? 1 : 0)).current;
+
+  useEffect(() => {
+    if (!active) return;
+    enter.setValue(0);
+    wash.setValue(1);
+    Animated.parallel([
+      Animated.timing(enter, {
+        toValue: 1,
+        duration: DURATION.arrival,
+        easing: EASE_OUT,
+        useNativeDriver: NATIVE_DRIVER,
+      }),
+      Animated.timing(wash, {
+        toValue: 0,
+        duration: 1500,
+        delay: DURATION.arrival,
+        useNativeDriver: NATIVE_DRIVER,
+      }),
+    ]).start();
+  }, [active, enter, wash]);
+
+  const drop = reduced ? 0 : enter.interpolate({ inputRange: [0, 1], outputRange: [-10, 0] });
+
+  return (
+    <Animated.View
+      style={{ opacity: reduced ? 1 : enter, transform: [{ translateY: drop }] }}
+      accessibilityLiveRegion={active ? 'polite' : 'none'}
+    >
+      {children}
+      <Animated.View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 12,
+          borderRadius: 12,
+          borderWidth: 2,
+          borderColor: COLORS.primary,
+          // A ring, not a fill: a tint laid over the card would wash out the
+          // very note it is pointing at.
+          opacity: wash,
+        }}
+      />
+    </Animated.View>
   );
 }

@@ -1,9 +1,12 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { safeGoBack } from '../lib/goBack';
-import { View, Text, ScrollView, ActivityIndicator, Pressable, RefreshControl } from 'react-native';
+import { View, Text, ScrollView, ActivityIndicator, Pressable, RefreshControl, Animated } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
 import { Button, Card, ScreenContainer } from '../components';
+import { CheckMark } from '../components/CheckMark';
+import { Icon } from '../components/Icon';
+import { DURATION, EASE_OUT, NATIVE_DRIVER, useReducedMotion } from '../lib/motion';
 import { useData } from '../contexts';
 import { dataService } from '../services';
 import { showAlert } from '../lib/dialogs';
@@ -37,7 +40,11 @@ export function SitterTodayScreen({ navigation }: SitterTodayScreenProps) {
   const [groups, setGroups] = useState<SitterTodayGroup[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
+  // Taps in flight, keyed guideId:taskId, holding the state the sitter just
+  // asked for. The row shows THIS immediately instead of greying out for a
+  // round trip; if the write fails the entry is dropped and the row falls
+  // back to what the server last said.
+  const [pending, setPending] = useState<Record<string, boolean>>({});
   const [failed, setFailed] = useState(false);
 
   const today = toLocalDateKey(new Date());
@@ -63,11 +70,15 @@ export function SitterTodayScreen({ navigation }: SitterTodayScreenProps) {
     }, [load])
   );
 
+  const isDone = (row: SitterTodayRow) => pending[`${row.guideId}:${row.task.id}`] ?? row.completed;
+
   const toggle = async (row: SitterTodayRow) => {
     const key = `${row.guideId}:${row.task.id}`;
-    setBusy(key);
+    if (key in pending) return; // one write per task at a time
+    const want = !row.completed;
+    setPending((p) => ({ ...p, [key]: want }));
     try {
-      if (row.completed) {
+      if (!want) {
         await markTaskIncomplete(row.guideId, row.task.id, today);
       } else {
         await markTaskComplete({
@@ -83,21 +94,22 @@ export function SitterTodayScreen({ navigation }: SitterTodayScreenProps) {
         prev?.map((group) => ({
           ...group,
           rows: group.rows.map((r) =>
-            r.guideId === row.guideId && r.task.id === row.task.id
-              ? { ...r, completed: !r.completed }
-              : r
+            r.guideId === row.guideId && r.task.id === row.task.id ? { ...r, completed: want } : r
           ),
         })) ?? prev
       );
     } catch (error: any) {
       showAlert('Could not update', friendlyError(error, 'Please try again.'));
     } finally {
-      setBusy(null);
+      setPending((p) => {
+        const { [key]: _drop, ...rest } = p;
+        return rest;
+      });
     }
   };
 
   const total = groups?.reduce((n, g) => n + g.rows.length, 0) ?? 0;
-  const done = groups?.reduce((n, g) => n + g.rows.filter((r) => r.completed).length, 0) ?? 0;
+  const done = groups?.reduce((n, g) => n + g.rows.filter(isDone).length, 0) ?? 0;
   const allDone = total > 0 && done === total;
 
   return (
@@ -123,6 +135,7 @@ export function SitterTodayScreen({ navigation }: SitterTodayScreenProps) {
                   ? 'Across all your clients'
                   : `${done} of ${total} done`}
             </Text>
+            {!loading && total > 0 ? <DayProgress done={done} total={total} /> : null}
           </View>
         </ScreenContainer>
       </View>
@@ -170,16 +183,7 @@ export function SitterTodayScreen({ navigation }: SitterTodayScreenProps) {
             </Card>
           ) : (
             <>
-              {allDone ? (
-                <Card className="mb-4 bg-primary-50 border border-primary-200">
-                  <Text className="text-lg font-semibold text-brown-800">
-                    🎉 Everything is done
-                  </Text>
-                  <Text className="text-brown-700 leading-6">
-                    All {total} tasks across your clients are ticked off. Nice work.
-                  </Text>
-                </Card>
-              ) : null}
+              {allDone ? <AllDone total={total} /> : null}
 
               {groups?.map((group) => (
                 <View key={group.block} className="mb-5">
@@ -188,26 +192,30 @@ export function SitterTodayScreen({ navigation }: SitterTodayScreenProps) {
                   </Text>
                   {group.rows.map((row) => {
                     const key = `${row.guideId}:${row.task.id}`;
+                    const checked = isDone(row);
                     return (
                       <Pressable
                         key={key}
                         onPress={() => void toggle(row)}
-                        disabled={busy === key}
                         accessibilityRole="checkbox"
-                        aria-checked={row.completed}
-                        accessibilityState={{ checked: row.completed }}
+                        aria-checked={checked}
+                        accessibilityState={{ checked }}
                         accessibilityLabel={`${row.task.title}, for ${row.householdName}${
-                          row.completed ? ', done' : ''
+                          checked ? ', done' : ''
                         }`}
-                        style={{ minHeight: 44, opacity: busy === key ? 0.5 : 1 }}
-                        className="bg-cream-50 border border-tan-200 rounded-xl px-4 py-3 mb-2 flex-row items-center"
+                        style={{ minHeight: 44 }}
+                        className={`border rounded-xl px-4 py-3 mb-2 flex-row items-center ${
+                          checked ? 'bg-primary-50 border-primary-200' : 'bg-cream-50 border-tan-200'
+                        }`}
                       >
-                        <Text className="text-xl mr-3">{row.completed ? '✅' : '⬜'}</Text>
+                        <View className="mr-3">
+                          <CheckMark checked={checked} />
+                        </View>
                         <View className="flex-1">
                           <Text
                             className={
-                              row.completed
-                                ? 'text-tan-500 line-through'
+                              checked
+                                ? 'text-brown-600 line-through'
                                 : 'text-brown-800 font-semibold'
                             }
                           >
@@ -235,5 +243,79 @@ export function SitterTodayScreen({ navigation }: SitterTodayScreenProps) {
         </ScreenContainer>
       </ScrollView>
     </View>
+  );
+}
+
+/**
+ * A thin bar under "3 of 8 done". The count says where the day stands; the
+ * bar lets a sitter see it from arm's length with a lead in one hand.
+ * Animated with scaleX from the left edge, so nothing reflows.
+ */
+function DayProgress({ done, total }: { done: number; total: number }) {
+  const reduced = useReducedMotion();
+  const value = useRef(new Animated.Value(total ? done / total : 0)).current;
+  useEffect(() => {
+    Animated.timing(value, {
+      toValue: total ? done / total : 0,
+      duration: reduced ? 0 : DURATION.state,
+      easing: EASE_OUT,
+      useNativeDriver: NATIVE_DRIVER,
+    }).start();
+  }, [done, total, reduced, value]);
+  return (
+    <View
+      className="mt-3 rounded-full bg-cream-300 overflow-hidden"
+      style={{ height: 6 }}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <Animated.View
+        style={{
+          height: 6,
+          width: '100%',
+          backgroundColor: COLORS.primary,
+          transformOrigin: 'left',
+          transform: [{ scaleX: value }],
+        }}
+      />
+    </View>
+  );
+}
+
+/**
+ * The end of the day. It arrives instead of appearing, because finishing
+ * every task across every client is the moment this screen exists for.
+ * One short rise and fade; with reduced motion, the fade alone.
+ */
+function AllDone({ total }: { total: number }) {
+  const reduced = useReducedMotion();
+  const enter = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(enter, {
+      toValue: 1,
+      duration: DURATION.arrival,
+      easing: EASE_OUT,
+      useNativeDriver: NATIVE_DRIVER,
+    }).start();
+  }, [enter]);
+  const rise = reduced ? 0 : enter.interpolate({ inputRange: [0, 1], outputRange: [12, 0] });
+  return (
+    <Animated.View
+      style={{ opacity: enter, transform: [{ translateY: rise }] }}
+      accessibilityLiveRegion="polite"
+      aria-live="polite"
+    >
+      <Card className="mb-4 bg-primary-50 border border-primary-200">
+        <View className="flex-row items-center" style={{ gap: 12 }}>
+          <Icon name="celebration" size={40} />
+          <View className="flex-1">
+            <Text className="text-lg font-bold text-secondary-600">Everything is done</Text>
+            <Text className="text-brown-700 leading-6">
+              All {total} tasks across your clients are ticked off. Nice work.
+            </Text>
+          </View>
+        </View>
+      </Card>
+    </Animated.View>
   );
 }

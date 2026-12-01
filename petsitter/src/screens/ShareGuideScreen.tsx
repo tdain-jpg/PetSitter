@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useFlash } from '../lib/motion';
 import { safeGoBack } from '../lib/goBack';
 import {
   View,
@@ -146,10 +147,12 @@ export function ShareGuideScreen({ navigation, route }: Props) {
     }
   };
 
+  const [copiedCode, flashCopied] = useFlash<string>();
+
   const handleCopyLink = async (code: string) => {
     if (await copyToClipboard(shareUrlFor(code))) {
       void dataService.logEvent('share_link_copied');
-      showAlert('Copied', 'Link copied to clipboard!');
+      flashCopied(code, 'Link copied');
       return;
     }
     // A blocked clipboard must not strand a link the user just created: the
@@ -287,10 +290,13 @@ export function ShareGuideScreen({ navigation, route }: Props) {
                       />
                     </View>
                     <View className="flex-1">
+                      {/* The confirmation lives on the button for two seconds
+                          instead of a dialog that had to be closed before the
+                          link could be pasted anywhere. */}
                       <Button
-                        title="📋 Copy"
+                        title={copiedCode === link.code ? 'Link copied' : 'Copy link'}
                         onPress={() => handleCopyLink(link.code)}
-                        variant="outline"
+                        variant={copiedCode === link.code ? 'primary' : 'outline'}
                       />
                     </View>
                     <View className="flex-1">
