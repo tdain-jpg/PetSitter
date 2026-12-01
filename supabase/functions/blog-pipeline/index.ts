@@ -593,6 +593,27 @@ Deno.serve(async (req) => {
     if (action === 'research') return json(200, await research(db, anthropic));
     if (action === 'draft') return json(200, await draft(db, anthropic, mail));
 
+    // Re-send the approval email for drafts still waiting on a decision, e.g.
+    // after the email service refused the first send. The draft is already
+    // written and saved, so this costs no Claude call. Only the hash of each
+    // link token is stored, so a fresh token is issued (the old links stop
+    // working).
+    if (action === 'resend') {
+      const { data: rows } = await db
+        .from('blog_drafts')
+        .select('id, slug, title, description, pillar, tags, body, banner, social')
+        .eq('status', 'pending')
+        .order('created_at', { ascending: true })
+        .limit(5);
+      const waiting = await countWaiting(db);
+      for (const row of rows ?? []) {
+        const token = randomToken();
+        await db.from('blog_drafts').update({ token_hash: await sha256(token) }).eq('id', row.id);
+        await sendApprovalEmail(mail, row.id, token, row as Draft & { pillar: string }, waiting);
+      }
+      return json(200, { resent: (rows ?? []).length, waiting });
+    }
+
     if (action === 'next') {
       const { data } = await db
         .from('blog_drafts')

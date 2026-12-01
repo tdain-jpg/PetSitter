@@ -31,7 +31,7 @@ on:
       step:
         description: Which step to run
         type: choice
-        options: [research, draft, publish]
+        options: [research, draft, resend, publish]
         default: draft
 
 concurrency:
@@ -72,6 +72,25 @@ jobs:
             -d '{"action":"draft"}') || http=000
           echo "draft: HTTP ${http} $(cat /tmp/out.json 2>/dev/null)"
           [ "${http}" = "200" ] || { echo "::error::draft failed with HTTP ${http}"; exit 1; }
+
+  resend:
+    # Manual only: re-email approval links for drafts still waiting, e.g.
+    # after an email failure. No new article is written.
+    if: inputs.step == 'resend'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Re-send approval emails
+        env:
+          CRON_SECRET: ${{ secrets.NOTIFY_CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          http=$(curl -s --max-time 120 -o /tmp/out.json -w '%{http_code}' -X POST \
+            'https://hitivpxzlajymxwtzmam.supabase.co/functions/v1/blog-pipeline' \
+            -H "x-cron-secret: ${CRON_SECRET}" -H 'Content-Type: application/json' \
+            -d '{"action":"resend"}') || http=000
+          echo "resend: HTTP ${http} $(cat /tmp/out.json 2>/dev/null)"
+          [ "${http}" = "200" ] || { echo "::error::resend failed with HTTP ${http}"; exit 1; }
 
   publish:
     if: github.event.schedule == '0 14 * * 2,5' || inputs.step == 'publish'
