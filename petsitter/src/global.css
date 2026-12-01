@@ -66,3 +66,8 @@
 #root [role="checkbox"] {
   transition: background-color 150ms ease-out, opacity 150ms ease-out, transform 120ms ease-out;
 }
+
+/* Even line breaks: headings balance their lines instead of leaving one
+   word alone on the last, and paragraphs avoid single-word last lines.
+   Browsers without support ignore it. */
+#root [role="heading"] { text-wrap: balance; }

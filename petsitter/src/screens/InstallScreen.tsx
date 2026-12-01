@@ -1,4 +1,5 @@
 import { View, Text, Pressable, ScrollView } from 'react-native';
+import { PublicHeader } from '../components/PublicHeader';
 import { StatusBar } from 'expo-status-bar';
 import { Button, Card, ScreenContainer, Icon, type IconName } from '../components';
 import type { InstallScreenProps } from '../navigation/types';
@@ -36,9 +37,12 @@ export function InstallScreen({ navigation }: InstallScreenProps) {
   return (
     <View className="flex-1 bg-cream-200">
       <StatusBar style="dark" />
+      {/* Opened directly from a link, this page used to have no header and no
+          way out. */}
+      <PublicHeader action="start" />
       <ScrollView
         className="flex-1"
-        contentContainerStyle={{ padding: 16, paddingTop: 48 }}
+        contentContainerStyle={{ padding: 16, paddingTop: 20 }}
       >
         <ScreenContainer variant="content">
           {canGoBack && (

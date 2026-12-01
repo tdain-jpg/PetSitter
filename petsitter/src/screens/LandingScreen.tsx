@@ -1,16 +1,13 @@
-import { View, Text, ScrollView, Image, Pressable, Linking, useWindowDimensions } from 'react-native';
+import { View, Text, ScrollView, Image, Pressable, Linking, Platform, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Button, ScreenContainer } from '../components';
 import { Icon, type IconName } from '../components/Icon';
 import { HandoffCard } from '../components/HandoffCard';
+import { PublicHeader } from '../components/PublicHeader';
 import { COLORS } from '../constants';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { AuthStackParamList } from '../navigation/types';
 
-// @ts-ignore
-const logo = require('../../assets/logo.png');
-// @ts-ignore
-const wordmark = require('../../assets/wordmark.png');
 // The cast's hand-off scene: Maya gives Priya the keys while Biscuit waits.
 // Colour-matched to cream-200 so its empty left side reads as page, not photo.
 // @ts-ignore
@@ -46,6 +43,7 @@ const OUTCOMES: { icon: IconName; title: string; body: string }[] = [
 // without an account, and because a footer that demands a login to explain
 // your refund policy is not a footer anyone trusts.
 const FOOTER_LINKS = [
+  { route: 'Blog', label: 'Blog' },
   { route: 'About', label: 'About Us' },
   { route: 'FAQ', label: 'Q&A' },
   { route: 'Privacy', label: 'Privacy' },
@@ -94,34 +92,9 @@ export function LandingScreen({ navigation }: Props) {
     <View className="flex-1 bg-cream-200">
       <StatusBar style="dark" />
 
-      {/* Header: the logo lives here now, at header size, instead of being the
-          hero. Sign In keeps its accessibility label; returning users and the
-          QA scripts both find it by that name. */}
-      <View className="px-4 py-2 bg-cream-50 border-b border-cream-300">
-        <ScreenContainer variant="wide" className="flex-row items-center justify-between">
-          <View className="flex-row items-center">
-            <Image source={logo} style={{ width: 44, height: 44, marginRight: 8 }} resizeMode="contain" />
-            <Image
-              source={wordmark}
-              style={{ width: 142, height: 29 }}
-              resizeMode="contain"
-              accessibilityLabel="Pawstructions"
-            />
-          </View>
-          <Pressable
-            onPress={navigateToLogin}
-            accessibilityRole="button"
-            accessibilityLabel="Sign in to existing account"
-            // minHeight 44, not vertical padding: padding has to be recomputed
-            // every time the font size changes, and this is the one control a
-            // returning user reaches for on a phone.
-            style={{ minHeight: 44 }}
-            className="px-3 justify-center"
-          >
-            <Text className="text-base font-semibold text-secondary-600">Sign In</Text>
-          </Pressable>
-        </ScreenContainer>
-      </View>
+      {/* The shared public header (logo, Blog, Q&A, Sign In), the same one
+          the trust pages, Install and the blog use. */}
+      <PublicHeader action="signin" />
 
       <ScrollView className="flex-1">
         {/* Hero. The headline is the same sentence as the static page's H1
@@ -353,7 +326,13 @@ export function LandingScreen({ navigation }: Props) {
               {FOOTER_LINKS.map((link) => (
                 <Pressable
                   key={link.route}
-                  onPress={() => openRootScreen(link.route)}
+                  onPress={() =>
+                    link.route === 'Blog'
+                      ? Platform.OS === 'web' && typeof window !== 'undefined'
+                        ? window.location.assign('/blog/')
+                        : void Linking.openURL('https://pawstructions.com/blog/').catch(() => {})
+                      : openRootScreen(link.route)
+                  }
                   accessibilityRole="link"
                   accessibilityLabel={link.label}
                   hitSlop={8}

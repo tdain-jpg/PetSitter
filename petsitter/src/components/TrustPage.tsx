@@ -1,16 +1,13 @@
 import type { ReactNode } from 'react';
 import { safeGoBack } from '../lib/goBack';
-import { View, Text, Pressable, ScrollView, Image } from 'react-native';
+import { View, Text, Pressable, ScrollView, Platform, Linking } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ScreenContainer } from './ScreenContainer';
 import { Button } from './Button';
+import { PublicHeader } from './PublicHeader';
 
-// @ts-ignore
-const logo = require('../../assets/logo.png');
-// @ts-ignore
-const wordmark = require('../../assets/wordmark.png');
 import { formatDate } from '../lib/dates';
 import { useAuth } from '../contexts/AuthContext';
 import type { RootStackParamList } from '../navigation/types';
@@ -40,7 +37,7 @@ type TrustRoute = 'About' | 'FAQ' | 'Privacy' | 'Terms' | 'Refund';
 // Insertion order is the order the cross-links render in.
 const PAGE_LABELS: Record<TrustRoute, string> = {
   About: 'About Us',
-  FAQ: 'Q & A',
+  FAQ: 'Q&A',
   Privacy: 'Privacy',
   Terms: 'Terms',
   Refund: 'Refunds',
@@ -93,29 +90,7 @@ export function TrustPage({ route, title, intro, lastUpdated, children }: TrustP
   return (
     <View className="flex-1 bg-cream-200">
       <StatusBar style="dark" />
-      {/* The same slim header as the home page: the logo goes home, and the
-          one action sits on the right. */}
-      <View className="px-4 pt-8 pb-2 bg-cream-50 border-b border-cream-300">
-        <ScreenContainer variant="content" className="flex-row items-center justify-between">
-          <Pressable
-            onPress={goHome}
-            accessibilityRole="link"
-            accessibilityLabel="Pawstructions home"
-            className="flex-row items-center"
-            style={{ minHeight: 44 }}
-          >
-            <Image source={logo} style={{ width: 36, height: 36, marginRight: 6 }} resizeMode="contain" />
-            <Image source={wordmark} style={{ width: 122, height: 25 }} resizeMode="contain" />
-          </Pressable>
-          <View style={{ minWidth: 120 }}>
-            <Button
-              title={isAuthenticated ? 'Open the app' : 'Start free'}
-              onPress={startFree}
-              variant="secondary"
-            />
-          </View>
-        </ScreenContainer>
-      </View>
+      <PublicHeader action="start" />
       <ScrollView className="flex-1" contentContainerStyle={{ padding: 16, paddingTop: 20 }}>
         <ScreenContainer variant="content">
           {canGoBack && (
@@ -175,6 +150,18 @@ export function TrustPage({ route, title, intro, lastUpdated, children }: TrustP
                   </Text>
                 </Pressable>
               ))}
+              <Pressable
+                onPress={() => {
+                  if (Platform.OS === 'web' && typeof window !== 'undefined') window.location.assign('/blog/');
+                  else void Linking.openURL('https://pawstructions.com/blog/').catch(() => {});
+                }}
+                accessibilityRole="link"
+                hitSlop={8}
+                style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' }}
+                className="mr-4 mb-2"
+              >
+                <Text className="text-primary-600 text-sm font-semibold">Blog</Text>
+              </Pressable>
               <Pressable
                 onPress={goHome}
                 accessibilityRole="link"

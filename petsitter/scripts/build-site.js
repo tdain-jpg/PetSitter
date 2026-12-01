@@ -229,7 +229,8 @@ const CSS = `
 .pp *{box-sizing:border-box}
 .pp{font-family:'Source Sans 3',system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--cream);line-height:1.65;font-size:18px;margin:0}
 .pp a{color:var(--teal)}
-.pp h1,.pp h2,.pp h3{font-family:Nunito,system-ui,sans-serif;color:var(--navy);line-height:1.2}
+.pp h1,.pp h2,.pp h3{font-family:Nunito,system-ui,sans-serif;color:var(--navy);line-height:1.2;text-wrap:balance}
+.pp p,.pp li{text-wrap:pretty}
 .pp h1{font-size:clamp(30px,5vw,44px);margin:.2em 0 .4em}
 .pp h2{font-size:26px;margin:1.6em 0 .5em}
 .pp h3{font-size:20px;margin:1.3em 0 .4em}
@@ -241,10 +242,8 @@ const CSS = `
 .pp-logo .a{color:var(--navy)}.pp-logo .b{color:var(--teal-light)}
 .pp-nav{display:flex;align-items:center;gap:18px;font-weight:600}
 .pp-nav a{text-decoration:none;color:var(--navy)}
-.btn{display:inline-block;padding:11px 20px;border-radius:999px;border:2px solid var(--navy);color:var(--navy)!important;text-decoration:none;font-weight:600;font-size:16px;text-align:center;white-space:nowrap}
+.btn{display:inline-block;padding:11px 20px;border-radius:8px;border:2px solid var(--navy);color:var(--navy)!important;text-decoration:none;font-weight:600;font-size:16px;text-align:center;white-space:nowrap}
 .btn-primary{background:var(--navy);color:#fff!important}
-.pp-strip{background:var(--navy);color:#fff;text-align:center;font-size:16px;padding:9px 16px}
-.pp-strip a{color:#fff;font-weight:600}
 .pp-meta{color:var(--muted);font-size:15px}
 .pp-pill{display:inline-block;background:var(--cream-deep);color:var(--navy);border-radius:999px;padding:2px 12px;font-size:14px;font-weight:600;text-decoration:none}
 .pp-hero-img{width:100%;height:auto;border-radius:16px;margin:12px 0 24px;display:block}
@@ -268,7 +267,8 @@ const CSS = `
 .pp-card h3{margin:.4em 0 .3em;font-size:21px}
 .pp-card p{margin:0;color:var(--muted);font-size:16px}
 .pp-foot{border-top:1px solid var(--line);margin-top:56px;padding:28px 0 40px;font-size:15px;color:var(--muted)}
-.pp-foot a{color:var(--muted);margin-right:16px}
+.pp-foot a{color:var(--muted);margin-right:16px;display:inline-block;margin-bottom:6px}
+.pp-foot p{overflow-wrap:anywhere}
 @media (max-width:560px){.pp{font-size:17px}.pp-nav{gap:12px}.pp-nav .hide-sm{display:none}.pp-head .btn{padding:8px 14px;font-size:15px}.pp-logo{font-size:21px}}
 `;
 
@@ -278,12 +278,12 @@ const LOGO_SVG =
 const HEADER = `
 <header class="pp-head"><div class="pp-wide">
   <a class="pp-logo" href="/">${LOGO_SVG}<span><span class="a">Paw</span><span class="b">structions</span></span></a>
-  <nav class="pp-nav"><a href="/blog/">Blog</a><a class="hide-sm" href="/faq">FAQ</a><a class="btn btn-primary" href="${SIGN_UP}">Start free</a></nav>
+  <nav class="pp-nav"><a href="/blog/">Blog</a><a class="hide-sm" href="/faq">Q&amp;A</a><a class="btn btn-primary" href="${SIGN_UP}">Start free</a></nav>
 </div></header>`;
 
 const FOOTER = `
 <footer class="pp-foot"><div class="pp-wide">
-  <p><a href="/">Home</a><a href="/blog/">Blog</a><a href="/about">About</a><a href="/faq">FAQ</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a></p>
+  <p><a href="/">Home</a><a href="/blog/">Blog</a><a href="/about">About Us</a><a href="/faq">Q&amp;A</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a></p>
   <p>Pawstructions: everything anyone needs to know to care for your pet while you're away. Questions: <a href="mailto:support@pawstructions.com">support@pawstructions.com</a></p>
 </div></footer>`;
 
@@ -526,7 +526,6 @@ ${FONTS}
 ${jsonLd({ '@context': 'https://schema.org', '@graph': ld })}
 </head>
 <body class="pp">
-<div class="pp-strip">Free pet care guides your sitter will actually read. <a href="${SIGN_UP}">Make yours free</a></div>
 ${HEADER}
 ${body}
 ${FOOTER}
