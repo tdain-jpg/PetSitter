@@ -158,9 +158,6 @@ export function SignUpScreen({ navigation, route }: SignUpScreenProps) {
                 resizeMode="contain"
                 accessibilityLabel="Pawstructions"
               />
-              <Text style={{ fontSize: 16, color: COLORS.primary, fontStyle: 'italic', marginTop: 8, textAlign: 'center' }}>
-                Where Pets Rule the Kingdom!
-              </Text>
               <Text style={{ fontSize: 14, color: COLORS.tan, marginTop: 16, textAlign: 'center' }}>
                 {joiningHousehold
                   ? `Create your account to join ${joiningName ?? 'the household'}`

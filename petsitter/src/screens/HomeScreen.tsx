@@ -726,29 +726,6 @@ export function HomeScreen({ navigation }: Props) {
                 resizeMode="contain"
                 accessibilityLabel="Pawstructions"
               />
-              {/* numberOfLines + a cap for the same reason as the greeting
-                  opposite it. With a long name the two sat on near-identical
-                  baselines with a 4px gap and optically ran together into one
-                  sentence — "Where Pets Rule the Kingdom! Welcome, Bartholom…".
-                  Clipping the tagline keeps the two phrases visibly separate
-                  instead of letting whichever is longer decide. */}
-              <Text
-                numberOfLines={1}
-                ellipsizeMode="tail"
-                style={{
-                  // At 11px italic the tagline is ~10px wider than the 142px
-                  // wordmark, so capping it at the wordmark's width always
-                  // clipped it ("Kingd…"). The cap is the tagline's own width:
-                  // it still stops a long greeting from running into it.
-                  fontSize: 11,
-                  color: COLORS.primary,
-                  fontStyle: 'italic',
-                  marginTop: 4,
-                  maxWidth: 170,
-                }}
-              >
-                Where Pets Rule the Kingdom!
-              </Text>
             </View>
           </View>
           {/* ml-auto keeps this group pinned to the right edge even when

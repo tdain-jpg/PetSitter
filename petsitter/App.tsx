@@ -5,6 +5,9 @@ import { AuthProvider, DataProvider } from './src/contexts';
 import { RootNavigator } from './src/navigation';
 import { ModalHost } from './src/components/AppModal';
 import { captureReferral } from './src/lib/growth';
+import { loadWebFonts } from './src/lib/webFonts';
+
+loadWebFonts();
 
 // Before anything can rewrite the address bar: keep the ?ref= this visit
 // arrived with, so a new account can say where it came from (0040).

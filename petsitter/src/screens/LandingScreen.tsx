@@ -1,6 +1,7 @@
-import { View, Text, ScrollView, Image, Pressable, Linking } from 'react-native';
+import { View, Text, ScrollView, Image, Pressable, Linking, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Button, Card, ScreenContainer } from '../components';
+import { Button, ScreenContainer } from '../components';
+import { Icon, type IconName } from '../components/Icon';
 import { COLORS } from '../constants';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { AuthStackParamList } from '../navigation/types';
@@ -9,81 +10,33 @@ import type { AuthStackParamList } from '../navigation/types';
 const logo = require('../../assets/logo.png');
 // @ts-ignore
 const wordmark = require('../../assets/wordmark.png');
+// The cast's hand-off scene: Maya gives Priya the keys while Biscuit waits.
+// Colour-matched to cream-200 so its empty left side reads as page, not photo.
+// @ts-ignore
+const heroArt = require('../../assets/hero-handoff.jpg');
+const HERO_RATIO = 1344 / 768;
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Landing'>;
 
-// Icon-chip tints come from the brand token scales (teal/navy/gold/accent) —
-// no raw hex values, so a palette swap restyles these along with everything else.
-const features = [
+// Three outcomes instead of nine feature cards. Every fact the old cards
+// carried is still here, grouped by what the owner gets: it is written once,
+// it reaches the sitter however suits them, and the owner can see it is done.
+// The sitter side has its own section further down.
+const OUTCOMES: { icon: IconName; title: string; body: string }[] = [
   {
-    icon: '🐾',
-    title: 'Pet Profiles',
-    description: 'Every pet in one place: feeding schedules, medications, vet details, and a photo your sitter will recognize.',
-    color: COLORS.primary,
-    bgClass: 'bg-primary-50',
+    icon: 'guide',
+    title: 'Write it down once',
+    body: 'A profile for every pet, with feeding, medications, vet details and a photo your sitter will recognize. Save your address, contacts and door codes once and every new trip guide starts with them filled in. Invite a partner or housemate to keep it all up to date with you.',
   },
   {
-    icon: '📋',
-    title: 'Care Guides',
-    description: 'One guide per trip: dates, daily routine, emergency contacts, house details and codes, and who is on which flight.',
-    color: COLORS.secondary,
-    bgClass: 'bg-secondary-50',
+    icon: 'share-link',
+    title: 'Hand it over any way',
+    body: 'Send your sitter a read-only link they can open without an account, or the whole guide as a PDF. Every guide also gets a one-page cheat sheet for the fridge, written by AI from your guide, free with a PREVIEW watermark. Plus removes it.',
   },
   {
-    icon: '🏡',
-    title: 'Type It Once',
-    description: 'Save your address, phone numbers, contacts and codes once. Every new guide starts with them already filled in.',
-    color: COLORS.primary,
-    bgClass: 'bg-primary-50',
-  },
-  {
-    // Sits directly after Care Guides because a cheat sheet is generated from a guide,
-    // and because this is the only paid feature — at the end of the list a prospect
-    // scrolls past the one thing they would be asked to pay for.
-    icon: '🖨️',
-    title: 'Printable Cheat Sheet',
-    description: 'One page for the fridge or counter, written by AI from your guide, so your sitter has the essentials even with no internet. Every guide gets one free with a PREVIEW watermark; Plus removes it and lets you rewrite sheets any time.',
-    color: COLORS.warm,
-    bgClass: 'bg-warm-50',
-  },
-  {
-    icon: '✅',
-    title: 'Daily Checklists',
-    description: 'Your sitter ticks off each feeding, walk and medication as they go, and you can see what has been done without sending the "everything ok?" text.',
-    color: COLORS.success,
-    bgClass: 'bg-primary-100',
-  },
-  {
-    icon: '📄',
-    title: 'PDF Export',
-    description: 'The whole guide as a PDF, to print or send.',
-    color: COLORS.warm,
-    bgClass: 'bg-warm-100',
-  },
-  {
-    icon: '🔗',
-    title: 'Easy Sharing',
-    description: 'Send your sitter a read-only link. They do not need an account to open it.',
-    color: COLORS.accent,
-    bgClass: 'bg-accent-50',
-  },
-  {
-    icon: '💌',
-    title: 'Share With Family',
-    description: 'Invite a partner or housemate and you both keep the same pets and guides up to date.',
-    color: COLORS.accent,
-    bgClass: 'bg-accent-50',
-  },
-  {
-    // The sitter side is half the product and this page said nothing about it.
-    // Last in the list on purpose: an owner arriving here is shopping for
-    // themselves, and the pitch has to land before we mention the other
-    // audience.
-    icon: '🐾',
-    title: 'A Home for Sitters Too',
-    description: 'Sitters get their own side: every client household in one list, one checklist for today across all of them, and a visit history. Free when a family invites you.',
-    color: COLORS.secondary,
-    bgClass: 'bg-secondary-50',
+    icon: 'check',
+    title: 'Know it got done',
+    body: 'Your sitter ticks off each feeding, walk and medication as they go, and you can see it from wherever you are, without sending the "everything ok?" text.',
   },
 ];
 
@@ -100,27 +53,17 @@ const FOOTER_LINKS = [
   { route: 'Install', label: 'Install the app' },
 ] as const;
 
-function FeatureCard({ icon, title, description, color, bgClass }: {
-  icon: string;
-  title: string;
-  description: string;
-  color: string;
-  bgClass: string;
-}) {
+function Outcome({ icon, title, body }: { icon: IconName; title: string; body: string }) {
   return (
-    <Card className="mb-4">
-      <View className="flex-row items-start">
-        <View
-          className={`w-12 h-12 rounded-xl items-center justify-center mr-4 ${bgClass}`}
-        >
-          <Text className="text-2xl">{icon}</Text>
-        </View>
-        <View className="flex-1">
-          <Text className="text-lg font-semibold text-brown-800 mb-1">{title}</Text>
-          <Text className="text-tan-600 leading-5">{description}</Text>
-        </View>
+    <View className="flex-row items-start" style={{ gap: 16 }}>
+      <View className="w-14 h-14 rounded-2xl items-center justify-center bg-cream-50 border border-cream-300">
+        <Icon name={icon} size={36} />
       </View>
-    </Card>
+      <View className="flex-1">
+        <Text accessibilityRole="header" className="text-xl font-bold text-secondary-600 mb-1">{title}</Text>
+        <Text className="text-brown-700 text-base leading-6">{body}</Text>
+      </View>
+    </View>
   );
 }
 
@@ -141,16 +84,29 @@ export function LandingScreen({ navigation }: Props) {
     navigation.navigate('SignUp');
   };
 
+  // One breakpoint: side by side once the art has room to sit beside the
+  // headline, stacked below that.
+  const { width } = useWindowDimensions();
+  const wide = width >= 860;
+
   return (
     <View className="flex-1 bg-cream-200">
       <StatusBar style="dark" />
 
-      {/* Top nav bar for returning users */}
-      <View
-        style={{ backgroundColor: COLORS.primary }}
-        className="px-6 pt-3 pb-2"
-      >
-        <ScreenContainer variant="content" className="flex-row justify-end">
+      {/* Header: the logo lives here now, at header size, instead of being the
+          hero. Sign In keeps its accessibility label; returning users and the
+          QA scripts both find it by that name. */}
+      <View className="px-4 py-2 bg-cream-50 border-b border-cream-300">
+        <ScreenContainer variant="wide" className="flex-row items-center justify-between">
+          <View className="flex-row items-center">
+            <Image source={logo} style={{ width: 44, height: 44, marginRight: 8 }} resizeMode="contain" />
+            <Image
+              source={wordmark}
+              style={{ width: 142, height: 29 }}
+              resizeMode="contain"
+              accessibilityLabel="Pawstructions"
+            />
+          </View>
           <Pressable
             onPress={navigateToLogin}
             accessibilityRole="button"
@@ -161,101 +117,97 @@ export function LandingScreen({ navigation }: Props) {
             style={{ minHeight: 44 }}
             className="px-3 justify-center"
           >
-            <Text style={{ color: COLORS.white }} className="text-base font-semibold">
-              Sign In
-            </Text>
+            <Text className="text-base font-semibold text-secondary-600">Sign In</Text>
           </Pressable>
         </ScreenContainer>
       </View>
 
       <ScrollView className="flex-1">
-        {/* Hero Section */}
-        <View
-          style={{ backgroundColor: COLORS.primary }}
-          className="px-6 pt-6 pb-12"
-        >
-          <ScreenContainer variant="content">
-          <View className="items-center">
-            {/* Logo lockup: the two-color wordmark needs a light surface to read */}
-            <View className="bg-cream-50 rounded-2xl px-5 pt-2 pb-4 mb-4 shadow-lg items-center">
-              <Image
-                source={logo}
-                style={{ width: 140, height: 140 }}
-                resizeMode="contain"
-              />
-              <Image
-                source={wordmark}
-                style={{ width: 240, height: 49, marginTop: 2 }}
-                resizeMode="contain"
-                accessibilityLabel="Pawstructions"
-              />
-            </View>
-            {/* White on primary-500: the only body-size pairing that clears 4.5:1 */}
-            <Text style={{ color: COLORS.white }} className="text-lg text-center mb-2 italic">
-              Where Pets Rule the Kingdom!
-            </Text>
-            {/* Both audiences, in the first screen. Sitters used to meet
-                nothing addressed to them until halfway down the page. */}
-            <Text style={{ color: COLORS.white }} className="text-base text-center mb-6">
-              Care instructions for the sitter you already trust.
-            </Text>
-            <View className="w-full max-w-sm">
-              <Button
-                title="Get Started Free"
-                onPress={navigateToSignUp}
-                variant="secondary"
-              />
-              <Pressable
-                onPress={() => navigation.navigate('SignUp', { role: 'sitter' })}
-                accessibilityRole="button"
-                style={{ minHeight: 44 }}
-                className="justify-center items-center mt-2"
-              >
-                <Text style={{ color: COLORS.white }} className="font-semibold underline">
-                  I&apos;m a pet sitter
+        {/* Hero. The headline is the same sentence as the static page's H1
+            (build-site.js HOME_TEXT), so nothing changes under the visitor
+            when the app mounts over the crawler copy. */}
+        <View className="bg-cream-200 px-4" style={{ paddingTop: wide ? 40 : 28, paddingBottom: wide ? 48 : 32 }}>
+          <ScreenContainer variant="wide">
+            <View style={wide ? { flexDirection: 'row', alignItems: 'center', gap: 32 } : { gap: 24 }}>
+              <View style={wide ? { flex: 5 } : undefined}>
+                <Text
+                  accessibilityRole="header"
+                  aria-level={1}
+                  className="font-extrabold text-secondary-600"
+                  style={{ fontSize: wide ? 52 : 36, lineHeight: wide ? 58 : 42, letterSpacing: -0.5 }}
+                >
+                  Pet care instructions your sitter will love
                 </Text>
-              </Pressable>
+                <Text
+                  className="text-brown-700"
+                  style={{ fontSize: wide ? 21 : 18, lineHeight: wide ? 31 : 27, marginTop: 16, maxWidth: 520 }}
+                >
+                  Write it all down once, from feeding and medications to door codes and the
+                  vet&apos;s number. The sitter you already trust has every answer, without an
+                  anxious phone call.
+                </Text>
+                <View className="w-full" style={{ maxWidth: 360, marginTop: 24 }}>
+                  <Button title="Get Started Free" onPress={navigateToSignUp} variant="secondary" />
+                  <Pressable
+                    onPress={() => navigation.navigate('SignUp', { role: 'sitter' })}
+                    accessibilityRole="button"
+                    style={{ minHeight: 44 }}
+                    className="justify-center items-center mt-2"
+                  >
+                    <Text className="font-semibold underline text-secondary-600">I&apos;m a pet sitter</Text>
+                  </Pressable>
+                </View>
+              </View>
+              <View style={wide ? { flex: 7 } : undefined}>
+                {/* The ratio sits on a wrapper View: react-native-web ignores
+                    aspectRatio on an Image inside a flex row and stretched it,
+                    cropping the sitter out of her own hand-off. */}
+                <View style={{ width: '100%', aspectRatio: HERO_RATIO, borderRadius: 20, overflow: 'hidden' }}>
+                  <Image
+                    source={heroArt}
+                    style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}
+                    resizeMode="cover"
+                    accessibilityLabel="An illustrated pet owner hands her house keys to a pet sitter at the front door while a golden retriever looks up at them."
+                  />
+                </View>
+              </View>
             </View>
-          </View>
           </ScreenContainer>
         </View>
 
-        {/* Problem Statement */}
-        <View className="px-6 py-8 bg-cream-50 border-b border-tan-200">
+        {/* Not a marketplace: who this is for, said once, before the features. */}
+        <View className="px-6 py-8 bg-cream-50 border-y border-cream-300">
           <ScreenContainer variant="content">
-            <Text className="text-2xl font-bold text-brown-800 text-center mb-4">
-              Stop worrying about your pets when you travel
+            <Text accessibilityRole="header" className="text-2xl font-bold text-secondary-600 text-center mb-3">
+              For the people you already rely on
             </Text>
-            <Text className="text-tan-600 text-center leading-6">
+            <Text className="text-brown-700 text-center text-base leading-6">
               Pawstructions isn&apos;t a marketplace for hiring strangers. It&apos;s for the family
-              member, neighbor or sitter you already rely on. Write it all down once, from feeding
-              and medications to door codes and the vet&apos;s number, and they have every answer
-              without an anxious phone call.
+              member, neighbor or sitter you already trust with your pets and your keys.
             </Text>
           </ScreenContainer>
         </View>
 
-        {/* Features Section */}
-        <View className="px-4 py-8 bg-cream-200">
+        {/* Three outcomes */}
+        <View className="px-6 py-10 bg-cream-200">
           <ScreenContainer variant="content">
-            <Text className="text-2xl font-bold text-brown-800 text-center mb-2">
-              Everything You Need
-            </Text>
-            <Text className="text-tan-500 text-center mb-6">
+            <View style={{ gap: 28 }}>
+              {OUTCOMES.map((o) => (
+                <Outcome key={o.title} {...o} />
+              ))}
+            </View>
+            {/* tan-500 on cream-200 measured about 4:1; brown-700 clears 4.5 */}
+            <Text className="text-brown-700 text-center text-base mt-8">
               Free for pet owners. Travel more than twice a year? Plus is $3 a month.
             </Text>
-
-            {features.map((feature) => (
-              <FeatureCard key={feature.title} {...feature} />
-            ))}
           </ScreenContainer>
         </View>
 
         {/* How It Works */}
-        <View className="px-6 py-8 bg-cream-50 border-y border-tan-200">
+        <View className="px-6 py-10 bg-cream-50 border-y border-cream-300">
           <ScreenContainer variant="content">
-          <Text className="text-2xl font-bold text-brown-800 text-center mb-6">
-            How It Works
+          <Text accessibilityRole="header" className="text-2xl font-bold text-secondary-600 text-center mb-6">
+            How it works
           </Text>
 
           <View className="gap-6">
@@ -301,36 +253,17 @@ export function LandingScreen({ navigation }: Props) {
           </ScreenContainer>
         </View>
 
-        {/* Why it exists. This slot previously held an invented customer quote
-            attributed to "Happy Pet Parent" — a fabricated testimonial on a
-            public page, which is deceptive whether or not anyone is fooled, and
-            is read by Stripe's reviewer alongside our Terms. Replaced with
-            something true. Put a REAL quote here once a real customer says one,
-            with their name and their permission. */}
-        <View className="px-6 py-8 bg-cream-200">
-          <ScreenContainer variant="content">
-            <Card>
-              <View className="items-center py-4">
-                <Text className="text-5xl mb-4">🐾</Text>
-                <Text className="text-lg text-brown-700 text-center mb-2">
-                  Everything your sitter needs, in one place they can actually find it.
-                </Text>
-                <Text className="text-tan-600 text-center">
-                  Feeding times, medications, the vet's number, which neighbor has a key: written
-                  down once, instead of remembered in a hurry on the way to the airport.
-                </Text>
-              </View>
-            </Card>
-          </ScreenContainer>
-        </View>
-
+        {/* The "why it exists" card that sat here repeated the hero sentence
+            for sentence, so it went when the hero took over that job. Its
+            slot is still the place for a REAL customer quote, with their name
+            and permission, once one exists. Never an invented one. */}
         {/* Sitters get their own section, not just a feature card. They arrive
               here from an invitation email with a different question ("what am I
               being asked to sign up to?"), and the answer to that is not the
               owner pitch above. */}
-        <View className="px-6 py-8 bg-cream-50 border-y border-tan-200">
+        <View className="px-6 py-10 bg-cream-200">
           <ScreenContainer variant="content">
-            <Text className="text-2xl font-bold text-brown-800 text-center mb-4">
+            <Text accessibilityRole="header" className="text-2xl font-bold text-secondary-600 text-center mb-4">
               Run your own pet-sitting business
             </Text>
             <Text className="text-brown-700 text-center font-semibold mb-3">
@@ -371,7 +304,7 @@ export function LandingScreen({ navigation }: Props) {
               Ready to Travel with Peace of Mind?
             </Text>
             <Text style={{ color: COLORS.white }} className="text-center mb-6">
-              Create your first pet care guide in minutes. It's free to get started!
+              Create your first pet care guide in minutes. It's free to get started.
             </Text>
             <View className="w-full max-w-sm">
               <Button
@@ -432,8 +365,8 @@ export function LandingScreen({ navigation }: Props) {
                 <Text className="text-primary-600 text-sm font-semibold">Contact us</Text>
               </Pressable>
             </View>
-            <Text className="text-tan-500 text-sm mt-2">© 2026 Pawstructions</Text>
-            <Text className="text-tan-400 text-xs mt-1">
+            <Text className="text-brown-600 text-sm mt-2">© 2026 Pawstructions</Text>
+            <Text className="text-brown-600 text-xs mt-1">
               Made with love for pets, their people, and the sitters who care for them
             </Text>
           </ScreenContainer>
