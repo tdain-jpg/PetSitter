@@ -1,3 +1,4 @@
+import { IconLabel } from './IconLabel';
 import { useState } from 'react';
 import { View, Text, TextInput, Pressable, ActivityIndicator, Platform } from 'react-native';
 import { Button } from './Button';
@@ -86,7 +87,7 @@ export function PetBioCard({ pet, canEdit }: { pet: Pet; canEdit: boolean }) {
 
   return (
     <View className="bg-cream-50 rounded-xl border border-tan-200 p-4 mb-4">
-      <Text className="text-lg font-semibold text-brown-800 mb-2">✨ {pet.name}&apos;s bio</Text>
+      <IconLabel icon="ai-flourish" size={22} className="text-lg font-semibold text-brown-800" wrapClassName="mb-2">{pet.name}&apos;s bio</IconLabel>
 
       {draft !== null ? (
         <>
@@ -147,7 +148,7 @@ export function PetBioCard({ pet, canEdit }: { pet: Pet; canEdit: boolean }) {
               <Text className="text-tan-600">Writing {pet.name}&apos;s bio…</Text>
             </View>
           ) : (
-            <Button title={saved ? '✨ Write a new one' : '✨ Write a bio'} onPress={write} />
+            <Button title={saved ? 'Write a new one' : 'Write a bio'} icon="ai-flourish" onPress={write} />
           )}
         </View>
       ) : null}

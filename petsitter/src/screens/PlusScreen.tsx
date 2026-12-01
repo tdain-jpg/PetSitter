@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, ScrollView, ActivityIndicator, Platform, Linking } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
-import { Button, Card, ScreenContainer, ScreenHeader } from '../components';
+import { Button, Card, ScreenContainer, ScreenHeader, IconLabel } from '../components';
 import { useData } from '../contexts';
 import { dataService } from '../services';
 import { showAlert } from '../lib/dialogs';
@@ -38,9 +38,9 @@ function Ticks({ items }: { items: string[] }) {
   return (
     <View className="mt-1">
       {items.map((t) => (
-        <Text key={t} className="text-brown-700 leading-6">
-          ✓ {t}
-        </Text>
+        <IconLabel key={t} icon="check" size={18} className="text-brown-700 leading-6">
+          {t}
+        </IconLabel>
       ))}
     </View>
   );
@@ -127,7 +127,7 @@ export function PlusScreen({ route }: Props) {
             </View>
           ) : plan?.via === 'crown' ? (
             <Card className="mb-4 bg-warm-50 border border-warm-300">
-              <Text className="text-lg font-semibold text-brown-800 mb-1">✨ Plus is included for your household</Text>
+              <IconLabel icon="crown-ai" size={22} className="text-lg font-semibold text-brown-800" wrapClassName="mb-1">Plus is included for your household</IconLabel>
               <Text className="text-brown-700 leading-6">
                 Complimentary, with no end date. There is nothing to pay.
               </Text>

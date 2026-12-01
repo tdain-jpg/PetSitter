@@ -69,7 +69,7 @@ export function MemorialScreen({ navigation }: Props) {
         <ScreenContainer variant="content">
         {deceasedPets.length === 0 ? (
           <Card className="items-center py-8">
-            <Text className="text-5xl mb-4">🌈</Text>
+            <Icon name="memorial-rainbow" size={60} style={{ marginBottom: 16 }} />
             <Text className="text-xl font-semibold text-brown-800 mb-2">
               No pets in memorial
             </Text>
@@ -103,7 +103,7 @@ export function MemorialScreen({ navigation }: Props) {
                             PetDetail wrote with todayLocal(). On a memorial
                             screen a date that is silently wrong by a day reads
                             as corruption, not as a rounding artefact. */}
-                        🕊️ {formatDate(pet.deceased_date, { dateStyle: 'medium' })}
+                        {formatDate(pet.deceased_date, { dateStyle: 'medium' })}
                       </Text>
                     )}
                   </View>

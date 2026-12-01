@@ -10,7 +10,7 @@ import {
   Switch,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Button, Card, Input, Select, ScreenContainer, SwitchRow, TimeField } from '../components';
+import { Button, Card, Input, Select, ScreenContainer, SwitchRow, TimeField, Icon, IconLabel, speciesIconName } from '../components';
 import { PetCareSheet, type PetCareKind } from '../components/PetCareSheet';
 import { CheckMark } from '../components/CheckMark';
 import { useAuth, useData } from '../contexts';
@@ -559,7 +559,7 @@ export function DailyRoutineScreen({ navigation, route }: Props) {
           return (
             <Card key={block.id} className="mb-4">
               <View className="flex-row items-center gap-2 mb-4">
-                <Text className="text-2xl">{block.icon}</Text>
+                <Icon name={block.id} size={28} />
                 <Text className="text-lg font-semibold text-brown-800">{block.label}</Text>
               </View>
 
@@ -617,7 +617,7 @@ export function DailyRoutineScreen({ navigation, route }: Props) {
                         ) : null}
                         {task.time ? (
                           <Text className={`text-sm ${completed ? 'text-primary-500' : 'text-tan-500'}`}>
-                            ⏰ {formatTaskTime(task.time)}
+                            {formatTaskTime(task.time)}
                           </Text>
                         ) : null}
                         {/* Only once it's done, and only when we know: rows
@@ -625,13 +625,13 @@ export function DailyRoutineScreen({ navigation, route }: Props) {
                             rather than guessing. */}
                         {completed && completedByLabel(task.id) ? (
                           <Text className="text-sm text-primary-500">
-                            ✓ done by {completedByLabel(task.id)}
+                            Done by {completedByLabel(task.id)}
                           </Text>
                         ) : null}
                         {pet && (
-                          <Text className={`text-sm ${completed ? 'text-primary-500' : 'text-tan-500'}`}>
-                            🐾 {pet.name}
-                          </Text>
+                          <IconLabel icon={speciesIconName(pet.species)} size={18} className={`text-sm ${completed ? 'text-primary-500' : 'text-tan-500'}`}>
+                            {pet.name}
+                          </IconLabel>
                         )}
                       </View>
                     </Pressable>
@@ -730,7 +730,7 @@ export function DailyRoutineScreen({ navigation, route }: Props) {
 
         {allTasks.length === 0 && (
           <Card className="items-center py-8">
-            <Text className="text-5xl mb-4">📋</Text>
+            <Icon name="guide" size={60} style={{ marginBottom: 16 }} />
             <Text className="text-xl font-semibold text-brown-800 mb-2">No Tasks</Text>
             <Text className="text-tan-500 text-center mb-4">
               {canEdit
@@ -770,7 +770,7 @@ export function DailyRoutineScreen({ navigation, route }: Props) {
                   accessibilityLabel="Close task modal"
                   style={{ minWidth: 44, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' }}
                 >
-                  <Text className="text-2xl text-tan-400">✕</Text>
+                  <Icon name="close" size={22} />
                 </Pressable>
               </View>
 

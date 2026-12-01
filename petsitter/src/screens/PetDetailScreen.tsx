@@ -6,7 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { showAlert, showConfirm } from '../lib/dialogs';
 import { todayLocal } from '../lib/dates';
 import { displayablePhotoUrl } from '../lib/petPhotos';
-import { Button, SectionHeader, ScreenContainer, Icon, speciesIconName } from '../components';
+import { Button, SectionHeader, ScreenContainer, Icon, speciesIconName, IconLabel } from '../components';
 import { PetBioCard } from '../components/PetBioCard';
 import { PetCareSheet, type PetCareKind } from '../components/PetCareSheet';
 import { useData } from '../contexts';
@@ -50,7 +50,7 @@ function PhoneRow({ label, phone, who }: { label: string; phone: string; who?: s
         style={{ minHeight: 44, justifyContent: 'center' }}
         className="flex-1"
       >
-        <Text className="text-secondary-600">📞 {phone}</Text>
+        <IconLabel icon="phone" size={18} className="text-secondary-600">{phone}</IconLabel>
       </Pressable>
     </View>
   );
@@ -543,7 +543,7 @@ export function PetDetailScreen({ navigation, route }: Props) {
 
           {/* Basics */}
           {hasBasics && (
-            <SectionHeader title="Basics" icon="🐾">
+            <SectionHeader title="Basics" icon="paw">
               <View className="gap-2">
                 {pet.sex && pet.sex !== 'unknown' && (
                   <InfoRow label="Sex" value={pet.sex === 'male' ? 'Male' : 'Female'} />
@@ -560,7 +560,7 @@ export function PetDetailScreen({ navigation, route }: Props) {
 
           {/* Identification */}
           {hasIdentification && (
-            <SectionHeader title="Identification" icon="🪪">
+            <SectionHeader title="Identification" icon="id-tag">
               <View className="gap-2">
                 {pet.microchip_id && <InfoRow label="Microchip" value={pet.microchip_id} />}
                 {pet.license_tag && <InfoRow label="License" value={pet.license_tag} />}
@@ -573,7 +573,7 @@ export function PetDetailScreen({ navigation, route }: Props) {
 
           {/* Personality */}
           {hasPersonality && personality && (
-            <SectionHeader title="Personality" icon="🎾">
+            <SectionHeader title="Personality" icon="toys">
               <View className="gap-2">
                 {personality.energy_level && (
                   <InfoRow label="Energy" value={titleCase(personality.energy_level)} />
@@ -606,7 +606,7 @@ export function PetDetailScreen({ navigation, route }: Props) {
           {(canEdit || pet.feeding_schedule.length > 0) && (
             <SectionHeader
               title="Feeding Schedule"
-              icon="🍽️"
+              icon="feeding"
               rightAction={
                 canEdit && pet.feeding_schedule.length > 0
                   ? { label: 'Edit', accessibilityLabel: `Edit ${pet.name}'s feeding`, onPress: () => setCareSheet({ kind: 'feeding', startWithNew: false }) }
@@ -655,7 +655,7 @@ export function PetDetailScreen({ navigation, route }: Props) {
           {(canEdit || pet.medications.length > 0) && (
             <SectionHeader
               title="Medications"
-              icon="💊"
+              icon="medication"
               rightAction={
                 canEdit && pet.medications.length > 0
                   ? { label: 'Edit', accessibilityLabel: `Edit ${pet.name}'s medications`, onPress: () => setCareSheet({ kind: 'medications', startWithNew: false }) }
@@ -708,7 +708,7 @@ export function PetDetailScreen({ navigation, route }: Props) {
 
           {/* Health & Vet */}
           {hasHealthVet && (
-            <SectionHeader title="Health & Vet" icon="🏥">
+            <SectionHeader title="Health & Vet" icon="vet">
               <View className="gap-2">
                 {pet.vet_info && (
                   <>
@@ -747,7 +747,7 @@ export function PetDetailScreen({ navigation, route }: Props) {
 
           {/* Insurance */}
           {pet.insurance && (
-            <SectionHeader title="Insurance" icon="🛡️">
+            <SectionHeader title="Insurance" icon="insurance">
               <View className="gap-2">
                 {/* Ternaries, not &&: an empty string here renders as a bare
                     text node inside a View (console error on every load). */}
@@ -776,7 +776,7 @@ export function PetDetailScreen({ navigation, route }: Props) {
 
           {/* Health Protocol */}
           {hasHealthProtocol && pet.health_protocol && (
-            <SectionHeader title="Health Protocol" icon="🚨">
+            <SectionHeader title="Health Protocol" icon="emergency">
               {enabledSymptoms.length > 0 && (
                 <>
                   <View className="bg-warm-50 p-3 rounded-lg mb-3 border border-warm-200">
@@ -818,7 +818,7 @@ export function PetDetailScreen({ navigation, route }: Props) {
 
           {/* Notes */}
           {hasNotes && (
-            <SectionHeader title="Notes" icon="📝">
+            <SectionHeader title="Notes" icon="notes">
               <View className="gap-2">
                 {pet.behavioral_notes && (
                   <View>

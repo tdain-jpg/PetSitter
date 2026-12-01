@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
-import { Button, Card, ScreenContainer , SwitchRow } from '../components';
+import { Button, Card, ScreenContainer , SwitchRow, IconLabel } from '../components';
 import { formatDate } from '../lib/dates';
 import type { OwnerPlan } from '../types';
 import { useAuth, useData } from '../contexts';
@@ -268,7 +268,7 @@ export function SettingsScreen({ navigation }: Props) {
         <Card className="mb-4 bg-warm-50 border-warm-300">
           {isSitterWithNoPets ? (
             <>
-              <Text className="text-lg font-semibold text-brown-800 mb-1">✨ Pawstructions Plus</Text>
+              <IconLabel icon="crown-ai" size={22} className="text-lg font-semibold text-brown-800" wrapClassName="mb-1">Pawstructions Plus</IconLabel>
               <Text className="text-brown-600 text-sm mb-3">
                 Plus is for a household&apos;s own pets, so it is chosen by the owners you sit for,
                 not by you. Their guides are already yours to read, free.
@@ -276,14 +276,14 @@ export function SettingsScreen({ navigation }: Props) {
             </>
           ) : ownerPlan?.via === 'crown' ? (
             <>
-              <Text className="text-lg font-semibold text-brown-800 mb-1">✨ Plus, complimentary</Text>
+              <IconLabel icon="crown-ai" size={22} className="text-lg font-semibold text-brown-800" wrapClassName="mb-1">Plus, complimentary</IconLabel>
               <Text className="text-brown-600 text-sm mb-3">
                 {`${targetHousehold} has Plus included at no charge, with no end date: unlimited sitter trips and AI cheat sheets.`}
               </Text>
             </>
           ) : ownerPlan?.has_plus ? (
             <>
-              <Text className="text-lg font-semibold text-brown-800 mb-1">✨ Plus is active</Text>
+              <IconLabel icon="crown-ai" size={22} className="text-lg font-semibold text-brown-800" wrapClassName="mb-1">Plus is active</IconLabel>
               <Text className="text-brown-600 text-sm mb-3">
                 Unlimited sitter trips and AI cheat sheets for your whole household.
               </Text>
@@ -293,19 +293,19 @@ export function SettingsScreen({ navigation }: Props) {
             </>
           ) : (
             <>
-              <Text className="text-lg font-semibold text-brown-800 mb-1">✨ Pawstructions Plus</Text>
+              <IconLabel icon="crown-ai" size={22} className="text-lg font-semibold text-brown-800" wrapClassName="mb-1">Pawstructions Plus</IconLabel>
               <Text className="text-brown-600 text-sm mb-3">
                 {`Unlimited sitter trips and AI cheat sheets with no watermark, for your whole household. $3 a month or $24 a year.${
                   ownerPlan ? ` You have used ${Math.min(ownerPlan.trips_used_this_year, ownerPlan.free_trips)} of ${ownerPlan.free_trips} free sitter trips this year.` : ''
                 }`}
               </Text>
               <View className="mb-3">
-                <Button title="✨ See Plus" onPress={() => navigation.navigate('UnlockCrown')} />
+                <Button title="See Plus" icon="crown-ai" onPress={() => navigation.navigate('UnlockCrown')} />
               </View>
             </>
           )}
           <Button
-            title="👀 See a Sample Cheat Sheet"
+            title="See a Sample Cheat Sheet" icon="reveal"
             onPress={() => navigation.navigate('SampleCheatSheet')}
             variant="outline"
           />
@@ -339,7 +339,7 @@ export function SettingsScreen({ navigation }: Props) {
                 : 'The households you help care for.'}
             </Text>
             <Button
-              title="🐾 My Clients"
+              title="My Clients" icon="paw"
               onPress={() => navigation.navigate('SitterHome')}
             />
             <View className="h-3" />
@@ -466,7 +466,7 @@ export function SettingsScreen({ navigation }: Props) {
           </Text>
 
           <View className="gap-3">
-            <Button title="📤 Export Data" onPress={handleExport} variant="outline" />
+            <Button title="Export Data" icon="export" onPress={handleExport} variant="outline" />
             {/* Replaces "Import Backup".
                 Import read a JSON file this app had exported and wrote it into
                 your default household. It is a developer's answer to a real
@@ -477,14 +477,15 @@ export function SettingsScreen({ navigation }: Props) {
             {mergeTargets.map((h: { id: string; name: string }) => (
               <Button
                 key={h.id}
-                title={`🏠 Move my pets into ${h.name}`}
+                title={`Move my pets into ${h.name}`}
+                icon="home"
                 onPress={() => handleMerge(h.id, h.name)}
                 variant="outline"
                 loading={merging === h.id}
                 disabled={merging !== null}
               />
             ))}
-            <Button title="🗑️ Clear All Data" onPress={handleClearData} variant="outline" />
+            <Button title="Clear All Data" icon="delete" onPress={handleClearData} variant="outline" />
           </View>
         </Card>
 
@@ -499,7 +500,7 @@ export function SettingsScreen({ navigation }: Props) {
               className="flex-row justify-between items-center"
             >
               <View className="flex-1 mr-3">
-                <Text className="text-brown-800 font-medium">🛠️ Admin</Text>
+                <Text className="text-brown-800 font-medium">Admin</Text>
                 <Text className="text-tan-500 text-sm">
                   Users, where they came from, feedback, paid accounts, and what gets used.
                 </Text>
@@ -519,7 +520,7 @@ export function SettingsScreen({ navigation }: Props) {
             Something broken, confusing, or missing? A person reads every message.
           </Text>
           <Button
-            title="✉️ Send feedback"
+            title="Send feedback" icon="email"
             onPress={() => navigation.navigate('Feedback', { from: 'Settings' })}
             variant="outline"
           />

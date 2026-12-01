@@ -7,7 +7,7 @@ import {
   Platform,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Button, Input, Select, Card, ScreenContainer } from '../components';
+import { Button, Input, Select, Card, ScreenContainer, Icon } from '../components';
 import { useData, useAuth } from '../contexts';
 import { showAlert } from '../lib/showAlert';
 import { showConfirm } from '../lib/dialogs';
@@ -310,7 +310,7 @@ export function OnboardingScreen({ navigation }: Props) {
           <View className="flex-1 justify-center items-center px-8">
             <ScreenContainer variant="form" className="items-center">
               <View className="w-24 h-24 bg-secondary-100 rounded-full items-center justify-center mb-6">
-                <Text className="text-5xl">🐾</Text>
+                <Icon name="paw" size={60} />
               </View>
               <Text className="text-3xl font-bold text-brown-800 text-center mb-4">
                 Welcome to Pawstructions!
@@ -340,7 +340,7 @@ export function OnboardingScreen({ navigation }: Props) {
             <ScreenContainer variant="form">
             <View className="items-center mb-6">
               <View className="w-20 h-20 bg-primary-100 rounded-full items-center justify-center mb-4">
-                <Text className="text-4xl">🐕</Text>
+                <Icon name="avatar-dog" size={48} />
               </View>
               <Text className="text-2xl font-bold text-brown-800 text-center">
                 Add Your First Pet
@@ -413,7 +413,7 @@ export function OnboardingScreen({ navigation }: Props) {
             <ScreenContainer variant="form">
             <View className="items-center mb-6">
               <View className="w-20 h-20 bg-secondary-100 rounded-full items-center justify-center mb-4">
-                <Text className="text-4xl">🏡</Text>
+                <Icon name="home" size={48} />
               </View>
               <Text className="text-2xl font-bold text-brown-800 text-center">
                 Your Home
@@ -502,7 +502,7 @@ export function OnboardingScreen({ navigation }: Props) {
             <ScreenContainer variant="form">
             <View className="items-center mb-6">
               <View className="w-20 h-20 bg-secondary-100 rounded-full items-center justify-center mb-4">
-                <Text className="text-4xl">📋</Text>
+                <Icon name="guide" size={48} />
               </View>
               <Text className="text-2xl font-bold text-brown-800 text-center">
                 Create Your First Guide
@@ -559,7 +559,7 @@ export function OnboardingScreen({ navigation }: Props) {
           <View className="flex-1 justify-center items-center px-8">
             <ScreenContainer variant="form" className="items-center">
             <View className="w-24 h-24 bg-primary-100 rounded-full items-center justify-center mb-6">
-              <Text className="text-5xl">🎉</Text>
+              <Icon name="celebration" size={60} />
             </View>
             <Text className="text-3xl font-bold text-brown-800 text-center mb-4">
               You're All Set!
@@ -574,7 +574,7 @@ export function OnboardingScreen({ navigation }: Props) {
             <Card className="w-full mb-6">
               <View className="flex-row items-center mb-4">
                 <View className="w-12 h-12 bg-primary-100 rounded-full items-center justify-center mr-3">
-                  <Text className="text-2xl">✓</Text>
+                  <Icon name="check" size={28} />
                 </View>
                 <View className="flex-1">
                   <Text className="font-semibold text-brown-800">{petForm.name}</Text>
@@ -583,7 +583,7 @@ export function OnboardingScreen({ navigation }: Props) {
               </View>
               <View className="flex-row items-center">
                 <View className="w-12 h-12 bg-primary-100 rounded-full items-center justify-center mr-3">
-                  <Text className="text-2xl">✓</Text>
+                  <Icon name="check" size={28} />
                 </View>
                 <View className="flex-1">
                   <Text className="font-semibold text-brown-800">{guideForm.title}</Text>

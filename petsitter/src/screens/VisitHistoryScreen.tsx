@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { safeGoBack } from '../lib/goBack';
 import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
+import { CheckMark } from '../components/CheckMark';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
 import { Button, Card, ScreenContainer } from '../components';
@@ -184,7 +185,9 @@ export function VisitHistoryScreen({ navigation, route }: VisitHistoryScreenProp
                           index > 0 ? 'mt-3 pt-3 border-t border-tan-200' : ''
                         }`}
                       >
-                        <Text className="mr-2">✅</Text>
+                        <View className="mr-2">
+                          <CheckMark checked size={20} />
+                        </View>
                         <View className="flex-1">
                           <Text className="text-brown-800">{title}</Text>
                           <Text className="text-tan-500 text-sm">

@@ -10,11 +10,12 @@ import {
   Switch,
   Pressable,
 } from 'react-native';
+import { CheckMark } from '../components/CheckMark';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
-import { Button, Card, ScreenContainer, SwitchRow } from '../components';
+import { Button, Card, ScreenContainer, SwitchRow, IconLabel } from '../components';
 import { useData } from '../contexts';
 import { useGuideWithPets } from '../hooks';
 import { supabase } from '../lib/supabase';
@@ -485,16 +486,16 @@ export function PDFPreviewScreen({ navigation, route }: Props) {
           '<p class="preview-note"><strong>PREVIEW</strong>, the watermark marks a free Pawstructions cheat sheet. The care details below are the real ones from this guide.</p>';
         const footer =
           '<p class="preview-footer">Pawstructions Plus ($3 a month or $24 a year) removes this watermark.</p>';
-        cheatSheetSection = `<div class="cheat-sheet preview">${PDF_WATERMARK_WASH}<div class="cheat-sheet-body"><h2>🤖 AI Cheat Sheet</h2>${note}<div>${sheetBody}</div>${footer}</div></div>`;
+        cheatSheetSection = `<div class="cheat-sheet preview">${PDF_WATERMARK_WASH}<div class="cheat-sheet-body"><h2>AI Cheat Sheet</h2>${note}<div>${sheetBody}</div>${footer}</div></div>`;
       } else {
-        cheatSheetSection = `<div class="cheat-sheet"><div class="cheat-sheet-body"><h2>🤖 AI Cheat Sheet</h2><div>${sheetBody}</div></div></div>`;
+        cheatSheetSection = `<div class="cheat-sheet"><div class="cheat-sheet-body"><h2>AI Cheat Sheet</h2><div>${sheetBody}</div></div></div>`;
       }
     }
 
     const itinerary = guide.travel_itinerary;
     const travelSection = sections.travelItinerary && itinerary ? `
       <div class="travel">
-        <h2>✈️ Travel Itinerary</h2>
+        <h2>Travel Itinerary</h2>
         ${itinerary.destination ? `<p><strong>Destination:</strong> ${esc(itinerary.destination)}</p>` : ''}
         ${itinerary.departure_date ? `<p><strong>Departure:</strong> ${esc(itinerary.departure_date)}</p>` : ''}
         ${itinerary.return_date ? `<p><strong>Return:</strong> ${esc(itinerary.return_date)}</p>` : ''}
@@ -505,7 +506,7 @@ export function PDFPreviewScreen({ navigation, route }: Props) {
           <ul>
             ${itinerary.flights.map((flight) => `
               <li>
-                <strong>${flight.type === 'departure' ? '✈️ Departure' : '🛬 Return'}</strong>:
+                <strong>${flight.type === 'departure' ? 'Departure' : 'Return'}</strong>:
                 ${esc(flightTitle(flight))}${flight.departure_airport || flight.arrival_airport ? `, ${esc(flight.departure_airport)} → ${esc(flight.arrival_airport)}` : ''}
                 ${formatFlightWhen(flight) ? `<br>${esc(formatFlightWhen(flight))}` : ''}
                 ${flightContactLine(flight) ? `<br>${esc(flightContactLine(flight) ?? '')}` : ''}
@@ -771,7 +772,7 @@ export function PDFPreviewScreen({ navigation, route }: Props) {
       <body>
         ${autoPrint && printMode === 'tab' ? TAB_PRINT_BAR : ''}
         <div class="header">
-          <h1>🐾 ${esc(guide.title)}</h1>
+          <h1>${esc(guide.title)}</h1>
           ${guide.start_date || guide.end_date ? `
             <p class="dates">
               ${esc(formatDate(guide.start_date))}
@@ -782,11 +783,11 @@ export function PDFPreviewScreen({ navigation, route }: Props) {
 
         ${sections.emergencyContacts && guide.emergency_contacts.length > 0 ? `
           <div class="emergency">
-            <h2>🚨 Emergency Contacts</h2>
+            <h2>Emergency Contacts</h2>
             <ul>
               ${guide.emergency_contacts.map((c) => `
                 <li>
-                  <strong>${esc(c.name)}</strong> (${esc(c.relationship)})${c.is_primary ? ' - PRIMARY' : ''}${c.has_key ? ' 🔑' : ''}<br>
+                  <strong>${esc(c.name)}</strong> (${esc(c.relationship)})${c.is_primary ? ' - PRIMARY' : ''}${c.has_key ? ' (has a key)' : ''}<br>
                   Phone: ${esc(c.phone)}${c.email ? `<br>Email: ${esc(c.email)}` : ''}
                 </li>
               `).join('')}
@@ -796,7 +797,7 @@ export function PDFPreviewScreen({ navigation, route }: Props) {
 
         ${sections.homeInfo ? `
         <div class="home-info">
-          <h2>🏠 Home Information</h2>
+          <h2>Home Information</h2>
           ${guide.home_info.address ? `<p><strong>Address:</strong> ${esc(guide.home_info.address)}</p>` : ''}
           ${guide.home_info.wifi_name ? `<p><strong>WiFi:</strong> ${esc(guide.home_info.wifi_name)}${guide.home_info.wifi_password ? ` / Password: ${esc(guide.home_info.wifi_password)}` : ''}</p>` : ''}
           ${guide.home_info.door_code ? `<p><strong>Door Code:</strong> ${esc(guide.home_info.door_code)}</p>` : ''}
@@ -811,7 +812,7 @@ export function PDFPreviewScreen({ navigation, route }: Props) {
         ` : ''}
 
         ${sections.pets && selectedPetIds.length > 0 ? `
-        <h2>🐾 Pets</h2>
+        <h2>Pets</h2>
         ${petSections || '<p>No pets selected.</p>'}
         ` : ''}
 
@@ -821,7 +822,7 @@ export function PDFPreviewScreen({ navigation, route }: Props) {
 
         ${sections.additionalNotes && guide.additional_notes ? `
           <div class="section">
-            <h2>📝 Additional Notes</h2>
+            <h2>Additional Notes</h2>
             <p>${esc(guide.additional_notes)}</p>
           </div>
         ` : ''}
@@ -907,7 +908,7 @@ export function PDFPreviewScreen({ navigation, route }: Props) {
           <View className="flex-row items-center justify-between">
             <Button title="← Back" onPress={() => safeGoBack(navigation)} variant="outline" />
             <Button
-              title="🖨️ Export"
+              title="Export" icon="print"
               onPress={handleExport}
               loading={exporting}
               // Same guard as the bottom Export button — this one would
@@ -916,7 +917,7 @@ export function PDFPreviewScreen({ navigation, route }: Props) {
             />
           </View>
           <View className="mt-4">
-            <Text className="text-2xl font-bold text-brown-800">📄 PDF Preview</Text>
+            <Text className="text-2xl font-bold text-brown-800">PDF Preview</Text>
             <Text className="text-tan-500">{guide.title}</Text>
           </View>
         </ScreenContainer>
@@ -933,7 +934,7 @@ export function PDFPreviewScreen({ navigation, route }: Props) {
           {/* Section Toggles */}
           <View className="gap-3">
             <SwitchRow
-              label="🚨 Emergency Contacts"
+              label="Emergency Contacts"
               value={sections.emergencyContacts}
               onValueChange={() => toggleSection('emergencyContacts')}
               trackColor={{ true: COLORS.primary }}
@@ -941,7 +942,7 @@ export function PDFPreviewScreen({ navigation, route }: Props) {
             />
 
             <SwitchRow
-              label="🏠 Home Information"
+              label="Home Information"
               value={sections.homeInfo}
               onValueChange={() => toggleSection('homeInfo')}
               trackColor={{ true: COLORS.primary }}
@@ -949,7 +950,7 @@ export function PDFPreviewScreen({ navigation, route }: Props) {
             />
 
             <SwitchRow
-              label="🐾 Pet Details"
+              label="Pet Details"
               value={sections.pets}
               onValueChange={() => toggleSection('pets')}
               trackColor={{ true: COLORS.primary }}
@@ -958,7 +959,7 @@ export function PDFPreviewScreen({ navigation, route }: Props) {
 
             {guide.travel_itinerary && (
               <SwitchRow
-                label="✈️ Travel Itinerary"
+                label="Travel Itinerary"
                 value={sections.travelItinerary}
                 onValueChange={() => toggleSection('travelItinerary')}
                 trackColor={{ true: COLORS.primary }}
@@ -968,7 +969,7 @@ export function PDFPreviewScreen({ navigation, route }: Props) {
 
             {cheatSheetContent && (
               <SwitchRow
-                label="🤖 AI Cheat Sheet"
+                label="AI Cheat Sheet"
                 value={sections.aiCheatSheet}
                 onValueChange={() => toggleSection('aiCheatSheet')}
                 trackColor={{ true: COLORS.primary }}
@@ -978,7 +979,7 @@ export function PDFPreviewScreen({ navigation, route }: Props) {
 
             {guide.additional_notes && (
               <SwitchRow
-                label="📝 Additional Notes"
+                label="Additional Notes"
                 value={sections.additionalNotes}
                 onValueChange={() => toggleSection('additionalNotes')}
                 trackColor={{ true: COLORS.primary }}
@@ -1036,16 +1037,8 @@ export function PDFPreviewScreen({ navigation, route }: Props) {
                       : 'bg-cream-200 border-tan-200'
                   }`}
                 >
-                  <View
-                    className={`w-5 h-5 rounded border-2 mr-3 items-center justify-center ${
-                      selectedPetIds.includes(pet.id)
-                        ? 'bg-primary-500 border-primary-500'
-                        : 'border-tan-300'
-                    }`}
-                  >
-                    {selectedPetIds.includes(pet.id) && (
-                      <Text className="text-white text-xs">✓</Text>
-                    )}
+                  <View className="mr-3">
+                    <CheckMark checked={selectedPetIds.includes(pet.id)} size={22} />
                   </View>
                   <View className="flex-1">
                     <Text className="font-medium text-brown-800">{pet.name}</Text>
@@ -1072,7 +1065,7 @@ export function PDFPreviewScreen({ navigation, route }: Props) {
         {cheatSheetWatermarked && cheatSheetContent && sections.aiCheatSheet ? (
           <Card className="mb-4 bg-warm-50 border-warm-300">
             <Text className="text-brown-800 font-semibold mb-1">
-              ✨ The cheat sheet will carry a PREVIEW watermark
+              The cheat sheet will carry a PREVIEW watermark
             </Text>
             <Text className="text-brown-600 text-sm mb-3">
               {canEdit
@@ -1081,7 +1074,7 @@ export function PDFPreviewScreen({ navigation, route }: Props) {
             </Text>
             {canEdit ? (
               <Button
-                title="✨ See Plus"
+                title="See Plus" icon="crown-ai"
                 variant="outline"
                 onPress={() => navigation.navigate('UnlockCrown', { guideId })}
               />
@@ -1094,7 +1087,7 @@ export function PDFPreviewScreen({ navigation, route }: Props) {
             follow, about a document that is not theirs to commission. */}
         {!cheatSheetContent && canEdit && (
           <Card className="mb-4">
-            <Text className="text-warm-600 font-medium mb-2">💡 Tip</Text>
+            <IconLabel icon="tip" size={24} className="text-warm-700 font-semibold" wrapClassName="mb-2">Tip</IconLabel>
             <Text className="text-tan-600">
               Generate an AI Cheat Sheet first to include a quick-reference summary in your PDF.
             </Text>
@@ -1142,7 +1135,8 @@ export function PDFPreviewScreen({ navigation, route }: Props) {
 
         <View className="mb-8">
           <Button
-            title={exporting ? 'Exporting...' : '📄 Export as PDF'}
+            title={exporting ? 'Exporting...' : 'Export as PDF'}
+            icon="document"
             onPress={handleExport}
             loading={exporting}
             disabled={exporting || (petsError != null && guide.pet_ids.length > 0) || (!sections.emergencyContacts && !sections.homeInfo && !sections.pets && !sections.travelItinerary && !sections.aiCheatSheet && !sections.additionalNotes)}

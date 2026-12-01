@@ -31,3 +31,4 @@ export { TimeField } from './TimeField';
 export { CopyFromPet } from './CopyFromPet';
 export { MissingPetsNotice } from './MissingPetsNotice';
 export { TripSitterCard } from './TripSitterCard';
+export { IconLabel } from './IconLabel';

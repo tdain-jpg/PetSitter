@@ -9,7 +9,7 @@ import {
   Platform,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Button, Card, ScreenContainer } from '../components';
+import { Button, Card, ScreenContainer, Icon, IconLabel } from '../components';
 import { useData } from '../contexts';
 import { COLORS, WEB_BASE_URL } from '../constants';
 import { showAlert, showConfirm } from '../lib/dialogs';
@@ -201,7 +201,7 @@ export function ShareGuideScreen({ navigation, route }: Props) {
             <Button title="← Back" onPress={() => safeGoBack(navigation)} variant="outline" />
           </View>
           <View className="mt-4">
-            <Text className="text-2xl font-bold text-brown-800">🔗 Share Guide</Text>
+            <Text className="text-2xl font-bold text-brown-800">Share Guide</Text>
             <Text className="text-tan-500">{guide.title}</Text>
           </View>
         </ScreenContainer>
@@ -284,7 +284,7 @@ export function ShareGuideScreen({ navigation, route }: Props) {
                   <View className="flex-row gap-2 flex-wrap">
                     <View className="flex-1">
                       <Button
-                        title="👁️ Preview"
+                        title="Preview" icon="reveal"
                         onPress={() => handlePreview(link.code)}
                         variant="secondary"
                       />
@@ -335,7 +335,7 @@ export function ShareGuideScreen({ navigation, route }: Props) {
 
           {links.length === 0 && (
             <Card className="items-center py-8">
-              <Text className="text-5xl mb-4">🔗</Text>
+              <Icon name="share-link" size={60} style={{ marginBottom: 16 }} />
               <Text className="text-tan-500 text-center">
                 No share links created yet. Create one above to share your guide!
               </Text>

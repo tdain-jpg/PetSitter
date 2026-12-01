@@ -3,7 +3,7 @@ import { safeGoBack } from '../lib/goBack';
 import { useFocusEffect } from '@react-navigation/native';
 import { View, ScrollView, Text, ActivityIndicator, Pressable, Linking } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Button, Card, ScreenContainer } from '../components';
+import { Button, Card, ScreenContainer, IconLabel } from '../components';
 import { useData } from '../contexts';
 import { CheckinFeed } from '../components/CheckinFeed';
 import { formatDate } from '../lib/dates';
@@ -144,7 +144,7 @@ export function SitterHouseholdScreen({ navigation, route }: Props) {
                 accessibilityLabel={`Call the owner of ${householdName} on ${ownerContact}`}
                 style={{ minHeight: 44, justifyContent: 'center' }}
               >
-                <Text className="text-secondary-600 text-base">📞 {ownerContact}</Text>
+                <IconLabel icon="phone" size={18} className="text-secondary-600 text-base">{ownerContact}</IconLabel>
               </Pressable>
               <Text className="text-tan-500 text-sm mt-1">
                 Given to you by the owner. For anything urgent, call before you

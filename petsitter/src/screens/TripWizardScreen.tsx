@@ -9,6 +9,7 @@ import {
   ScrollView,
   Pressable,
 } from 'react-native';
+import { CheckMark } from '../components/CheckMark';
 import { StatusBar } from 'expo-status-bar';
 import {
   Button,
@@ -410,7 +411,7 @@ export function TripWizardScreen({ navigation }: Props) {
 
       {activePets.length === 0 ? (
         <Card className="items-center py-8">
-          <Text className="text-5xl mb-4">🐾</Text>
+          <Icon name="paw" size={60} style={{ marginBottom: 16 }} />
           <Text className="text-tan-500 text-center mb-4">
             No pets found. Add a pet first to create a care guide.
           </Text>
@@ -440,16 +441,8 @@ export function TripWizardScreen({ navigation }: Props) {
               } ${lockedOut ? 'opacity-40' : ''}`}
             >
               <View className="flex-row items-center">
-                <View
-                  className={`w-6 h-6 rounded-full border-2 mr-3 items-center justify-center ${
-                    selected
-                      ? 'border-primary-500 bg-primary-500'
-                      : 'border-tan-300'
-                  }`}
-                >
-                  {selected && (
-                    <Text className="text-white text-xs">✓</Text>
-                  )}
+                <View className="mr-3">
+                  <CheckMark checked={selected} size={24} />
                 </View>
                 <View className="flex-1">
                   <Text className="text-lg font-semibold text-brown-800">

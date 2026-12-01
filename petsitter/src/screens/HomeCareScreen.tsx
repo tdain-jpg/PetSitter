@@ -8,7 +8,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Button, Card, Input, Select, SectionHeader, SensitiveValue, ScreenContainer } from '../components';
+import { Button, Card, Input, Select, SectionHeader, SensitiveValue, ScreenContainer, IconLabel, Icon } from '../components';
 import { showAlert } from '../lib/showAlert';
 import { useData } from '../contexts';
 import { useGuideWithPets } from '../hooks';
@@ -258,7 +258,7 @@ export function HomeCareScreen({ navigation, route }: Props) {
             <Button title="← Back" onPress={() => safeGoBack(navigation)} variant="outline" />
           </View>
           <View className="mt-4">
-            <Text className="text-2xl font-bold text-brown-800">🏠 Home Care</Text>
+            <Text className="text-2xl font-bold text-brown-800">Home Care</Text>
             <Text className="text-tan-500">{guide.title}</Text>
           </View>
         </ScreenContainer>
@@ -285,7 +285,7 @@ export function HomeCareScreen({ navigation, route }: Props) {
                   <View className="flex-1">
                     <Text className="font-medium text-brown-800">{system.name}</Text>
                     <Text className="text-tan-500 text-sm capitalize">{system.type.replace('_', ' ')}</Text>
-                    {system.location ? <Text className="text-tan-400 text-sm">📍 {system.location}</Text> : null}
+                    {system.location ? <IconLabel icon="location" size={18} className="text-tan-400 text-sm">{system.location}</IconLabel> : null}
                     {system.instructions ? <Text className="text-tan-600 text-sm mt-1">{system.instructions}</Text> : null}
                   </View>
                   {canEdit && (
@@ -379,7 +379,7 @@ export function HomeCareScreen({ navigation, route }: Props) {
                         sitter reads when they are looking for where the cat
                         litter is kept. */}
                     {supply.location ? (
-                      <Text className="text-tan-500 text-sm">📍 {supply.location}</Text>
+                      <IconLabel icon="location" size={18} className="text-tan-500 text-sm">{supply.location}</IconLabel>
                     ) : null}
                     {supply.quantity ? <Text className="text-tan-400 text-sm">Qty: {supply.quantity}</Text> : null}
                   </View>
@@ -424,7 +424,7 @@ export function HomeCareScreen({ navigation, route }: Props) {
                 <View className="flex-row justify-between items-start">
                   <View className="flex-1">
                     <Text className="font-medium text-brown-800">{appliance.name}</Text>
-                    {appliance.location ? <Text className="text-tan-500 text-sm">📍 {appliance.location}</Text> : null}
+                    {appliance.location ? <IconLabel icon="location" size={18} className="text-tan-500 text-sm">{appliance.location}</IconLabel> : null}
                     {appliance.instructions ? <Text className="text-tan-600 text-sm mt-1">{appliance.instructions}</Text> : null}
                   </View>
                   {canEdit && (
@@ -468,10 +468,10 @@ export function HomeCareScreen({ navigation, route }: Props) {
                 <View className="flex-row justify-between items-start">
                   <View className="flex-1">
                     <Text className="font-medium text-brown-800">{amenity.name}</Text>
-                    {amenity.location ? <Text className="text-tan-500 text-sm">📍 {amenity.location}</Text> : null}
+                    {amenity.location ? <IconLabel icon="location" size={18} className="text-tan-500 text-sm">{amenity.location}</IconLabel> : null}
                     {amenity.password ? (
                       <View className="flex-row items-center mt-1">
-                        <Text className="text-tan-400 text-sm mr-1">🔑</Text>
+                        <Icon name="key" size={18} style={{ marginRight: 6 }} />
                         <SensitiveValue value={amenity.password} label={`${amenity.name} password`} className="text-sm" />
                       </View>
                     ) : null}

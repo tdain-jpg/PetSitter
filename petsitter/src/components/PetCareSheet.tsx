@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { View, Text, ScrollView, Pressable, Modal } from 'react-native';
+import { Icon } from './Icon';
 import { Button } from './Button';
 import { ScheduleEditor } from './ScheduleEditor';
 import { MedicationEditor } from './MedicationEditor';
@@ -120,7 +121,7 @@ export function PetCareSheet({ pet, kind, visible, startWithNew, onClose }: PetC
                 accessibilityLabel="Close"
                 style={{ minWidth: 44, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' }}
               >
-                <Text className="text-2xl text-tan-400">✕</Text>
+                <Icon name="close" size={22} />
               </Pressable>
             </View>
             <Text className="text-tan-600 mb-4">

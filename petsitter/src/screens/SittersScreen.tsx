@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Button, Card, ScreenContainer, ScreenHeader } from '../components';
+import { Button, Card, ScreenContainer, ScreenHeader, Icon } from '../components';
 import { SitterSection } from '../components/SitterSection';
 import { useAuth, useData } from '../contexts';
 import { COLORS } from '../constants';
@@ -105,7 +105,7 @@ export function SittersScreen({ navigation }: Props) {
 
           {ownedHouseholds.length === 0 ? (
             <Card className="mb-6">
-              <Text className="text-4xl text-center">🐾</Text>
+              <Icon name="paw" size={48} style={{ alignSelf: 'center' }} />
               <Text className="text-lg font-semibold text-brown-800 mb-2 text-center">
                 Only an owner can invite a sitter
               </Text>

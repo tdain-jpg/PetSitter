@@ -77,7 +77,7 @@ export function ForgotPasswordScreen({ navigation }: ForgotPasswordScreenProps) 
               /* Success state — identical whether or not the account exists */
               <View className="bg-primary-50 border border-primary-200 rounded-lg p-4">
                 <Text className="text-primary-700 text-center leading-6">
-                  ✉️ If an account exists for that address, a reset link is on
+                  If an account exists for that address, a reset link is on
                   its way. Check your inbox.
                 </Text>
               </View>

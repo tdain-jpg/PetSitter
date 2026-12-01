@@ -6,6 +6,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Button, Card, ScreenContainer } from '../components';
 import { CheckMark } from '../components/CheckMark';
 import { Icon } from '../components/Icon';
+import { IconLabel } from '../components/IconLabel';
 import { DURATION, EASE_OUT, NATIVE_DRIVER, useReducedMotion } from '../lib/motion';
 import { useData } from '../contexts';
 import { dataService } from '../services';
@@ -187,9 +188,10 @@ export function SitterTodayScreen({ navigation }: SitterTodayScreenProps) {
 
               {groups?.map((group) => (
                 <View key={group.block} className="mb-5">
-                  <Text className="text-lg font-semibold text-brown-800 mb-2">
-                    {group.icon} {group.label}
-                  </Text>
+                  {/* Time-of-day icons from the brand set (block ids match the icon names). */}
+                  <IconLabel icon={group.block} size={24} className="text-lg font-bold text-secondary-600" wrapClassName="mb-2">
+                    {group.label}
+                  </IconLabel>
                   {group.rows.map((row) => {
                     const key = `${row.guideId}:${row.task.id}`;
                     const checked = isDone(row);

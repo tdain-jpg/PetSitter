@@ -251,7 +251,7 @@ export function SignUpScreen({ navigation, route }: SignUpScreenProps) {
             {confirmationSentTo && (
               <View className="mt-4 bg-primary-50 border border-primary-200 rounded-lg p-3">
                 <Text className="text-primary-700 text-sm text-center">
-                  ✉️ Check your email to verify your account. Then sign in.
+                  Check your email to verify your account. Then sign in.
                 </Text>
                 <Text className="text-primary-700 text-sm text-center font-semibold mt-1">
                   {confirmationSentTo}

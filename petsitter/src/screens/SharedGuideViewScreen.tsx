@@ -96,7 +96,7 @@ export function SharedGuideViewScreen({ navigation, route }: Props) {
   if (error || !guide) {
     return (
       <View className="flex-1 items-center justify-center bg-cream-200 px-6">
-        <Text className="text-5xl mb-4">🔗</Text>
+        <Icon name="share-link" size={60} style={{ marginBottom: 16 }} />
         <Text className="text-xl text-brown-800 font-semibold text-center mb-2">
           Link Not Available
         </Text>
@@ -311,7 +311,7 @@ export function SharedGuideViewScreen({ navigation, route }: Props) {
                           </Text>
                           {med.times && med.times.filter(Boolean).length > 0 && (
                             <Text className="text-tan-500 text-sm">
-                              ⏰ {med.times.filter(Boolean).map(formatTaskTime).join(', ')}
+                              {med.times.filter(Boolean).map(formatTaskTime).join(', ')}
                             </Text>
                           )}
                           {med.notes ? (
@@ -366,7 +366,7 @@ export function SharedGuideViewScreen({ navigation, route }: Props) {
           </SectionHeader>
 
           {/* Home Info */}
-          <SectionHeader title="Home Information" icon="🏠">
+          <SectionHeader title="Home Information" icon="home">
             <View className="gap-2">
               {guide.home_info.address ? (
                 <View className="flex-row">
@@ -442,7 +442,7 @@ export function SharedGuideViewScreen({ navigation, route }: Props) {
 
           {/* Travel Itinerary */}
           {guide.travel_itinerary ? (
-            <SectionHeader title="Travel Itinerary" icon="✈️" defaultExpanded={false}>
+            <SectionHeader title="Travel Itinerary" icon="travel" defaultExpanded={false}>
               <View className="gap-2">
                 {guide.travel_itinerary.destination ? (
                   <View className="flex-row">
@@ -466,7 +466,7 @@ export function SharedGuideViewScreen({ navigation, route }: Props) {
                     {guide.travel_itinerary.flights.map((flight) => (
                       <Card key={flight.id} className="mb-2">
                         <Text className="font-semibold text-brown-800">
-                          {flight.type === 'departure' ? '✈️ Departure' : '🛬 Return'}
+                          {flight.type === 'departure' ? 'Departure' : 'Return'}
                         </Text>
                         <Text className="text-tan-600">{flightTitle(flight)}</Text>
                         {flight.departure_airport || flight.arrival_airport ? (
@@ -498,7 +498,7 @@ export function SharedGuideViewScreen({ navigation, route }: Props) {
 
           {/* Additional Notes */}
           {guide.additional_notes ? (
-            <SectionHeader title="Additional Notes" icon="📝" defaultExpanded={false}>
+            <SectionHeader title="Additional Notes" icon="notes" defaultExpanded={false}>
               <Text className="text-brown-600">{guide.additional_notes}</Text>
             </SectionHeader>
           ) : null}

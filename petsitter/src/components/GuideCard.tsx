@@ -1,3 +1,4 @@
+import { IconLabel } from './IconLabel';
 import { View, Text, Pressable } from 'react-native';
 import { formatDate as formatLocalDate } from '../lib/dates';
 import type { Guide, Pet } from '../types';
@@ -41,7 +42,7 @@ export function GuideCard({ guide, pets, onPress }: GuideCardProps) {
           </Text>
           <Text className="text-tan-500">{petNames}</Text>
           {dateRange && (
-            <Text className="text-tan-500 text-sm mt-1">📅 {dateRange}</Text>
+            <IconLabel icon="calendar" size={18} className="text-tan-500 text-sm" wrapClassName="mt-1">{dateRange}</IconLabel>
           )}
         </View>
 

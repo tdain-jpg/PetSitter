@@ -76,7 +76,7 @@ export function CopyFromPet({
         style={{ minHeight: 44, justifyContent: 'center' }}
       >
         <Text className="text-primary-600 font-medium">
-          {open ? 'Cancel' : `📋 Copy ${what} from another pet`}
+          {open ? 'Cancel' : `Copy ${what} from another pet`}
         </Text>
       </Pressable>
 

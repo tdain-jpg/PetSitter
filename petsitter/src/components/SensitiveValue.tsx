@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Text, Pressable } from 'react-native';
+import { Text, Pressable, View } from 'react-native';
+import { Icon } from './Icon';
 
 interface SensitiveValueProps {
   value: string;
@@ -39,7 +40,11 @@ export function SensitiveValue({ value, label, className = '' }: SensitiveValueP
       <Text className={`text-brown-800 ${className}`} selectable={revealed}>
         {revealed ? value : masked}
       </Text>
-      <Text className="text-tan-400 text-xs ml-2">{revealed ? '🙈 Hide' : '👁️ Tap to show'}</Text>
+      <View className="flex-row items-center ml-2" style={{ gap: 4 }}>
+        <Icon name={revealed ? 'hide' : 'reveal'} size={18} />
+        {/* tan-400 was about 2:1 on cream; brown-600 reads */}
+        <Text className="text-brown-600 text-xs">{revealed ? 'Hide' : 'Tap to show'}</Text>
+      </View>
     </Pressable>
   );
 }

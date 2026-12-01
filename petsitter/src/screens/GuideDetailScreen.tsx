@@ -7,7 +7,7 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { safeGoBack } from '../lib/goBack';
-import { Button, Card, SectionHeader, ContactCard, PetCard, SensitiveValue, ScreenContainer , MissingPetsNotice } from '../components';
+import { Button, Card, SectionHeader, ContactCard, PetCard, SensitiveValue, ScreenContainer , MissingPetsNotice, IconLabel } from '../components';
 import { useData } from '../contexts';
 import { useGuideWithPets } from '../hooks';
 import { COLORS } from '../constants';
@@ -124,10 +124,10 @@ export function GuideDetailScreen({ navigation, route }: Props) {
           <View className="px-4 pb-4">
             <Text className="text-2xl font-bold text-brown-800">{guide.title}</Text>
             {(guide.start_date || guide.end_date) ? (
-              <Text className="text-tan-500 mt-1">
-                📅 {formatDate(guide.start_date)}
-                {guide.end_date && ` → ${formatDate(guide.end_date)}`}
-              </Text>
+              <IconLabel icon="calendar" size={18} className="text-brown-600" wrapClassName="mt-1">
+                {formatDate(guide.start_date)}
+                {guide.end_date ? ` → ${formatDate(guide.end_date)}` : ''}
+              </IconLabel>
             ) : null}
           </View>
         </ScreenContainer>
@@ -146,7 +146,7 @@ export function GuideDetailScreen({ navigation, route }: Props) {
           {/* Pets Section */}
           <SectionHeader
             title={`Pets (${guidePets.length})`}
-            icon="🐾"
+            icon="paw"
             rightAction={
                 canEdit ? { label: 'Edit Pets', onPress: handleEdit } : undefined
             }
@@ -167,7 +167,7 @@ export function GuideDetailScreen({ navigation, route }: Props) {
           {/* Emergency Contacts */}
           <SectionHeader
             title={`Emergency Contacts (${guide.emergency_contacts.length})`}
-            icon="🚨"
+            icon="emergency"
             rightAction={
                 canEdit ? { label: 'Edit', onPress: handleEdit } : undefined
             }
@@ -184,7 +184,7 @@ export function GuideDetailScreen({ navigation, route }: Props) {
           {/* Home Info */}
           <SectionHeader
             title="Home Information"
-            icon="🏠"
+            icon="home"
             rightAction={
                 canEdit ? { label: 'Edit', onPress: handleEdit } : undefined
             }
@@ -264,7 +264,7 @@ export function GuideDetailScreen({ navigation, route }: Props) {
 
           {/* Travel Itinerary */}
           {guide.travel_itinerary && (
-            <SectionHeader title="Travel Itinerary" icon="✈️" defaultExpanded={false}>
+            <SectionHeader title="Travel Itinerary" icon="travel" defaultExpanded={false}>
               <View className="gap-2">
                 {guide.travel_itinerary.destination ? (
                   <View className="flex-row">
@@ -288,7 +288,7 @@ export function GuideDetailScreen({ navigation, route }: Props) {
                     {guide.travel_itinerary.flights.map((flight) => (
                       <Card key={flight.id} className="mb-2">
                         <Text className="font-semibold text-brown-800">
-                          {flight.type === 'departure' ? '✈️ Departure' : '🛬 Return'}
+                          {flight.type === 'departure' ? 'Departure' : 'Return'}
                         </Text>
                         <Text className="text-tan-600">{flightTitle(flight)}</Text>
                         {flight.departure_airport || flight.arrival_airport ? (
@@ -326,21 +326,21 @@ export function GuideDetailScreen({ navigation, route }: Props) {
               for them — so an owner finishing the wizard landed on a guide
               showing no evidence those times had been saved at all. */}
           {guide.additional_notes && (
-            <SectionHeader title="Additional Notes" icon="📝">
+            <SectionHeader title="Additional Notes" icon="notes">
               <Text className="text-brown-600">{guide.additional_notes}</Text>
             </SectionHeader>
           )}
 
           {/* Quick Actions */}
           <View className="gap-3 mt-4">
-            <Button title="📋 Daily Routine Checklist" onPress={handleDailyRoutine} variant="primary" />
-            <Button title="🏠 Home Care Details" onPress={handleHomeCare} variant="outline" />
+            <Button title="Daily Routine Checklist" icon="guide" onPress={handleDailyRoutine} variant="primary" />
+            <Button title="Home Care Details" icon="home" onPress={handleHomeCare} variant="outline" />
             {/* Deliberately available to BOTH roles. For an owner it answers
                 "has anyone been in since Tuesday" without having to ask; for a
                 sitter it is the record of work they did, which is the half that
                 matters if it is ever questioned. */}
             <Button
-              title="🕘 Visit History"
+              title="Visit History" icon="calendar"
               onPress={() => (navigation as any).navigate('VisitHistory', { guideId })}
               variant="outline"
             />
@@ -357,7 +357,7 @@ export function GuideDetailScreen({ navigation, route }: Props) {
                 "Generate AI Cheat Sheet" did not: paper that works when the
                 sitter's phone has no signal. */}
             <Button
-              title="🖨️ Printable Cheat Sheet"
+              title="Printable Cheat Sheet" icon="print"
               subtitle={
                 canEdit
                   ? 'One page for the fridge or counter. Works when your sitter has no internet.'
@@ -372,17 +372,17 @@ export function GuideDetailScreen({ navigation, route }: Props) {
                 RLS refuses it either way, but only after the screen has already
                 started writing. Export as PDF stays: it is read-only, and a
                 sitter wanting the guide on paper is the whole point. */}
-            {canEdit ? <Button title="🔗 Share Guide" onPress={handleShare} variant="outline" /> : null}
+            {canEdit ? <Button title="Share Guide" icon="share-link" onPress={handleShare} variant="outline" /> : null}
             <Button
-              title="📄 Export as PDF"
+              title="Export as PDF" icon="document"
               subtitle="The whole guide, every page"
               onPress={handleExportPDF}
               variant="outline"
             />
             {canEdit ? (
               <>
-                <Button title="📋 Duplicate Guide" onPress={handleDuplicate} variant="secondary" />
-                <Button title="🗑️ Delete Guide" onPress={handleDelete} variant="outline" />
+                <Button title="Duplicate Guide" icon="guide" onPress={handleDuplicate} variant="secondary" />
+                <Button title="Delete Guide" icon="delete" onPress={handleDelete} variant="outline" />
               </>
             ) : null}
           </View>

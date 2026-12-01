@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { Card } from './Card';
@@ -76,7 +77,7 @@ export function InviteGate({
   return (
     <Card className="mb-4 bg-primary-50 border-primary-200">
       <View className="items-center py-6 px-2">
-        <Text className="text-5xl mb-3">💌</Text>
+        <Icon name="invite" size={60} style={{ marginBottom: 12 }} />
         <Text className="text-xl font-semibold text-brown-800 mb-2 text-center">
           {"You're invited!"}
         </Text>

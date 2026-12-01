@@ -1,3 +1,4 @@
+import { IconLabel } from './IconLabel';
 import { View, Text, Pressable, Linking } from 'react-native';
 import type { EmergencyContact } from '../types';
 
@@ -41,10 +42,10 @@ export function ContactCard({
             // worth being able to hit on the first try, this is.
             style={{ minHeight: 44, justifyContent: 'center' }}
           >
-            <Text className="text-secondary-600 mt-1">📞 {contact.phone}</Text>
+            <IconLabel icon="phone" size={18} className="text-secondary-600" wrapClassName="mt-1">{contact.phone}</IconLabel>
           </Pressable>
           {contact.email && (
-            <Text className="text-secondary-600 text-sm">✉️ {contact.email}</Text>
+            <IconLabel icon="email" size={18} className="text-secondary-600 text-sm">{contact.email}</IconLabel>
           )}
           {contact.notes && (
             <Text className="text-tan-500 text-sm mt-1">{contact.notes}</Text>

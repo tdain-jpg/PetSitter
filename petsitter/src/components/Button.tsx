@@ -1,5 +1,6 @@
-import { Text, ActivityIndicator, Pressable } from 'react-native';
+import { Text, ActivityIndicator, Pressable, View } from 'react-native';
 import { COLORS } from '../constants';
+import { Icon, type IconName } from './Icon';
 
 interface ButtonProps {
   title: string;
@@ -16,6 +17,15 @@ interface ButtonProps {
    * screen reader hears the purpose rather than just the label.
    */
   subtitle?: string;
+  /**
+   * A brand icon before the title. Replaces the emoji that used to be typed
+   * into titles ("✨ See Plus"), which rendered differently on every device
+   * and ignored the commissioned icon set.
+   *
+   * The icons are two-tone navy and teal, so on a filled button they sit on
+   * a small cream disc; on an outline button they sit on the page as-is.
+   */
+  icon?: IconName;
 }
 
 export function Button({
@@ -25,6 +35,7 @@ export function Button({
   disabled = false,
   loading = false,
   subtitle,
+  icon,
 }: ButtonProps) {
   const isDisabled = disabled || loading;
 
@@ -66,9 +77,27 @@ export function Button({
         <ActivityIndicator color={textColor} />
       ) : (
         <>
-          <Text style={{ color: textColor, fontSize: 16, fontWeight: '600' }}>
-            {title}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {icon ? (
+              variant === 'outline' ? (
+                <Icon name={icon} size={22} />
+              ) : (
+                <View
+                  style={{
+                    width: 26,
+                    height: 26,
+                    borderRadius: 13,
+                    backgroundColor: COLORS.creamLight,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Icon name={icon} size={19} />
+                </View>
+              )
+            ) : null}
+            <Text style={{ color: textColor, fontSize: 16, fontWeight: '600' }}>{title}</Text>
+          </View>
           {subtitle ? (
             <Text
               style={{ color: textColor, fontSize: 12, opacity: 0.85, marginTop: 2, textAlign: 'center' }}

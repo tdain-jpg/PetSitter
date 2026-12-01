@@ -1,3 +1,4 @@
+import { IconLabel } from './IconLabel';
 import { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, ActivityIndicator, Image, Linking } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -120,7 +121,7 @@ export function TripSitterCard({ guide }: { guide: Guide }) {
 
   return (
     <Card className="mb-4">
-      <Text className="text-lg font-semibold text-brown-800 mb-1">🐾 Pet sitter for this trip</Text>
+      <IconLabel icon="paw" size={22} className="text-lg font-semibold text-brown-800" wrapClassName="mb-1">Pet sitter for this trip</IconLabel>
 
       {sitters === null ? (
         <View className="py-3">

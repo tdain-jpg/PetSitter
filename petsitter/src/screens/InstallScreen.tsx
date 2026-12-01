@@ -1,6 +1,6 @@
 import { View, Text, Pressable, ScrollView } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Button, Card, ScreenContainer } from '../components';
+import { Button, Card, ScreenContainer, Icon, type IconName } from '../components';
 import type { InstallScreenProps } from '../navigation/types';
 
 function Step({ number, children }: { number: number; children: string }) {
@@ -14,11 +14,11 @@ function Step({ number, children }: { number: number; children: string }) {
   );
 }
 
-function PlatformHeading({ icon, title, subtitle }: { icon: string; title: string; subtitle: string }) {
+function PlatformHeading({ icon, title, subtitle }: { icon: IconName; title: string; subtitle: string }) {
   return (
     <View className="flex-row items-center mb-4">
       <View className="w-12 h-12 rounded-xl bg-primary-50 items-center justify-center mr-4">
-        <Text className="text-2xl">{icon}</Text>
+        <Icon name={icon} size={32} />
       </View>
       <View className="flex-1">
         <Text accessibilityRole="header" className="text-lg font-semibold text-brown-800">
@@ -62,7 +62,7 @@ export function InstallScreen({ navigation }: InstallScreenProps) {
           </Text>
 
           <Card className="mb-4">
-            <PlatformHeading icon="📱" title="iPhone & iPad" subtitle="Safari" />
+            <PlatformHeading icon="mobile-install" title="iPhone & iPad" subtitle="Safari" />
             <Step number={1}>Open Pawstructions in Safari (installing only works from Safari).</Step>
             <Step number={2}>Tap the Share button (the square with an arrow pointing up) at the bottom of the screen.</Step>
             <Step number={3}>Scroll down the share sheet and tap "Add to Home Screen".</Step>
@@ -70,7 +70,7 @@ export function InstallScreen({ navigation }: InstallScreenProps) {
           </Card>
 
           <Card className="mb-4">
-            <PlatformHeading icon="🤖" title="Android" subtitle="Chrome" />
+            <PlatformHeading icon="mobile-install" title="Android" subtitle="Chrome" />
             <Step number={1}>Open Pawstructions in Chrome.</Step>
             <Step number={2}>Tap the three-dot menu in the top corner.</Step>
             <Step number={3}>Tap "Install app" (on some phones it says "Add to Home screen").</Step>
@@ -78,7 +78,7 @@ export function InstallScreen({ navigation }: InstallScreenProps) {
           </Card>
 
           <Card className="mb-4">
-            <PlatformHeading icon="💻" title="Desktop" subtitle="Chrome or Edge" />
+            <PlatformHeading icon="desktop-install" title="Desktop" subtitle="Chrome or Edge" />
             <Step number={1}>Open Pawstructions in Chrome or Edge.</Step>
             <Step number={2}>Click the install icon at the right end of the address bar (a small screen with a down arrow).</Step>
             <Step number={3}>Click "Install" and Pawstructions opens in its own window.</Step>

@@ -336,7 +336,7 @@ export function CheatSheetView({
                   the last thing read before the decision. Matches
                   AICheatSheetScreen's Crown CTA. */}
               <Button
-                title="✨ See Plus"
+                title="See Plus" icon="crown-ai"
                 onPress={onUnlockPress}
                 variant="outline"
               />

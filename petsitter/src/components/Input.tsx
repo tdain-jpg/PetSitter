@@ -1,4 +1,5 @@
 import { TextInput, View, Text, Pressable } from 'react-native';
+import { Icon } from './Icon';
 import { useState } from 'react';
 import { COLORS } from '../constants';
 import { formatPhoneNumber } from '../utils';
@@ -91,7 +92,7 @@ export function Input({
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' }}
           >
-            <Text className="text-lg">{isPasswordVisible ? '🙈' : '👁️'}</Text>
+            <Icon name={isPasswordVisible ? 'hide' : 'reveal'} size={24} />
           </Pressable>
         )}
       </View>

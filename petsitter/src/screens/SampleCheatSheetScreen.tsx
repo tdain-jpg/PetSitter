@@ -3,7 +3,7 @@ import { safeGoBack } from '../lib/goBack';
 import { View, Text, ScrollView } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
-import { Button, Card, CheatSheetView, ScreenContainer } from '../components';
+import { Button, Card, CheatSheetView, ScreenContainer, IconLabel } from '../components';
 import { useData } from '../contexts';
 import { supabase } from '../lib/supabase';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -105,7 +105,7 @@ export function SampleCheatSheetScreen({ navigation }: Props) {
             <Button title="← Back" onPress={() => safeGoBack(navigation)} variant="outline" />
           </View>
           <View className="mt-4">
-            <Text className="text-2xl font-bold text-brown-800">👀 Sample Cheat Sheet</Text>
+            <Text className="text-2xl font-bold text-brown-800">Sample Cheat Sheet</Text>
             <Text className="text-tan-500">What Pawstructions writes for your sitter</Text>
           </View>
         </ScreenContainer>
@@ -138,25 +138,25 @@ export function SampleCheatSheetScreen({ navigation }: Props) {
               either a bug or a second charge. */}
           {hasCrown === false && (
             <Card className="mb-8">
-              <Text className="text-brown-800 font-semibold mb-1">
-                ✨ Pawstructions Plus
-              </Text>
+              <IconLabel icon="crown-ai" size={22} className="text-brown-800 font-semibold" wrapClassName="mb-1">
+                Pawstructions Plus
+              </IconLabel>
               <Text className="text-brown-600 text-sm mb-3">
                 Every guide gets one free sheet marked PREVIEW. Plus ($3 a month or
                 $24 a year for your whole household) removes the watermark on screen
                 and in the PDF, and lets you rewrite sheets whenever you like.
               </Text>
               <Button
-                title="✨ See Plus"
+                title="See Plus" icon="crown-ai"
                 onPress={() => navigation.navigate('UnlockCrown')}
               />
             </Card>
           )}
           {hasCrown === true && (
             <Card className="mb-8">
-              <Text className="text-brown-800 font-semibold mb-1">
-                ✨ Plus is active
-              </Text>
+              <IconLabel icon="crown-ai" size={22} className="text-brown-800 font-semibold" wrapClassName="mb-1">
+                Plus is active
+              </IconLabel>
               <Text className="text-brown-600 text-sm">
                 Your household already has Plus. Open any guide and generate its
                 cheat sheet: yours comes out with no PREVIEW watermark.

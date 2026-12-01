@@ -1,5 +1,7 @@
+import { Icon } from './Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
+import { CheckMark } from './CheckMark';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Card } from './Card';
@@ -215,7 +217,7 @@ export function JourneyCards({ surface = 'owner' }: JourneyCardsProps) {
     return (
       <Card className="mb-4 bg-primary-50 border-primary-200">
         <View className="items-center py-2">
-          <Text className="text-3xl mb-1">🎉</Text>
+          <Icon name="celebration" size={40} style={{ marginBottom: 4 }} />
           <Text className="text-brown-800 font-semibold text-lg">You're all set!</Text>
           <Text className="text-tan-500 text-center mt-1">
             Your household is ready for its first sitter.
@@ -282,7 +284,7 @@ function DismissButton({ onPress, disabled, label }: {
       style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
       className="ml-2"
     >
-      <Text className={`text-base ${disabled ? 'text-tan-300' : 'text-tan-500'}`}>✕</Text>
+      <Icon name="close" size={18} style={{ opacity: disabled ? 0.4 : 1 }} />
     </Pressable>
   );
 }
@@ -315,12 +317,9 @@ function FounderJourneyCard({ def, entry, data, dismissing, onCta, onDismiss }: 
         const complete = isCardComplete(card, entry, data);
         return (
           <View key={card.id} className="flex-row items-start border-t border-primary-100 py-2.5">
-            <Text
-              className={`mr-2.5 text-base ${complete ? 'text-primary-500 font-bold' : 'text-tan-400'}`}
-              accessibilityLabel={complete ? 'Complete' : 'Not complete'}
-            >
-              {complete ? '✓' : '○'}
-            </Text>
+            <View className="mr-2.5" accessibilityLabel={complete ? 'Complete' : 'Not complete'}>
+              <CheckMark checked={complete} size={20} />
+            </View>
             <View className="flex-1">
               <Text
                 className={

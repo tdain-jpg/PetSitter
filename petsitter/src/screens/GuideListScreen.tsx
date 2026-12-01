@@ -1,6 +1,6 @@
 import { View, Text, ScrollView, ActivityIndicator } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Button, Card, GuideCard, ScreenHeader, ScreenContainer } from '../components';
+import { Button, Card, GuideCard, ScreenHeader, ScreenContainer, Icon } from '../components';
 import { useData } from '../contexts';
 import { COLORS } from '../constants';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -57,7 +57,7 @@ export function GuideListScreen({ navigation }: Props) {
         <ScreenContainer variant="wide">
           {guides.length === 0 ? (
             <Card className="items-center py-8">
-              <Text className="text-5xl mb-4">📋</Text>
+              <Icon name="guide" size={60} style={{ marginBottom: 16 }} />
               <Text className="text-xl font-semibold text-brown-800 mb-2">
                 No guides yet
               </Text>

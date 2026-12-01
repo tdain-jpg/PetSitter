@@ -363,7 +363,7 @@ export function SitterHomeScreen({ navigation }: Props) {
                   instead of wrapping (QA, 2026-10-24). */}
               <View className="flex-row flex-wrap" style={{ gap: 8, maxWidth: '100%', flexShrink: 1 }}>
                 <Button
-                  title="✉️ Invite a client"
+                  title="Invite a client" icon="email"
                   onPress={() => navigation.navigate('InviteClient')}
                   variant="primary"
                 />

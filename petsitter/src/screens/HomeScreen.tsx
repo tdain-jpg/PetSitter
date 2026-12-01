@@ -13,8 +13,7 @@ import {
   ScreenContainer,
   SitterInviteGate,
   SitterRequestCard,
-  PetQuickLinks,
-} from '../components';
+  PetQuickLinks, Icon } from '../components';
 import { COLORS } from '../constants';
 import { friendlyError } from '../lib/errors';
 import { isSitterClientLimitError, sitterLimitMessage } from '../lib/sitterLimit';
@@ -881,7 +880,7 @@ export function HomeScreen({ navigation }: Props) {
                   variant="primary"
                 />
                 <Button
-                  title="🐾 My Clients"
+                  title="My Clients" icon="paw"
                   onPress={() => navigation.navigate('SitterHome')}
                   variant="outline"
                 />
@@ -927,7 +926,7 @@ export function HomeScreen({ navigation }: Props) {
           <View className="gap-3">
             {activePets.length > 0 && (
               <Button
-                title="✈️ Quick Trip Setup"
+                title="Quick Trip Setup" icon="travel"
                 subtitle="Build a guide for a trip in four steps"
                 onPress={() => navigation.navigate('TripWizard')}
                 variant="primary"
@@ -954,7 +953,7 @@ export function HomeScreen({ navigation }: Props) {
                 revocable, and only what you share. One button offering both
                 is how somebody hands out the wrong one. */}
             <Button
-              title="💌 Invite Family"
+              title="Invite Family" icon="invite"
               subtitle="A partner or housemate: full access, permanently"
               onPress={() => navigation.navigate('Household')}
               variant="outline"
@@ -966,7 +965,7 @@ export function HomeScreen({ navigation }: Props) {
                 screen already handles inviting, seeing who has access, and
                 taking it back; the button now says so. */}
             <Button
-              title="🐾 Pet Sitters"
+              title="Pet Sitters" icon="paw"
               subtitle="Invite someone, see who has access, or take it back"
               onPress={() => navigation.navigate('Sitters')}
               variant="outline"
@@ -979,7 +978,7 @@ export function HomeScreen({ navigation }: Props) {
             {!isBothOwnerAndSitter &&
               (hasActiveSitterConnection || pendingSitterInvites.length > 0) && (
               <Button
-                title="🐾 My Clients"
+                title="My Clients" icon="paw"
                 onPress={() => navigation.navigate('SitterHome')}
                 variant="outline"
               />
@@ -999,7 +998,7 @@ export function HomeScreen({ navigation }: Props) {
         {activePets.length === 0 && !loadingPets && (
           <Card className="mb-6">
             <View className="items-center py-8">
-              <Text className="text-5xl mb-4">🐾</Text>
+              <Icon name="paw" size={60} style={{ marginBottom: 16 }} />
               {hasActiveSitterConnection ? (
                 <>
                   <Text className="text-xl font-semibold text-brown-800 mb-2">
@@ -1011,7 +1010,7 @@ export function HomeScreen({ navigation }: Props) {
                     needs setting up first.
                   </Text>
                   <Button
-                    title="🐾 Go to My Clients"
+                    title="Go to My Clients" icon="paw"
                     onPress={() => navigation.navigate('SitterHome')}
                     variant="primary"
                   />

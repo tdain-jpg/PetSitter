@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { View, Text, ScrollView, Pressable, ActivityIndicator } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Button, Card, Input, ScreenContainer, ScreenHeader } from '../components';
+import { Button, Card, Input, ScreenContainer, ScreenHeader, Icon, IconLabel } from '../components';
 import { useAuth, useData } from '../contexts';
 import { isValidEmail } from '../utils';
 import { showAlert, showConfirm } from '../lib/dialogs';
@@ -624,7 +624,7 @@ export function HouseholdScreen() {
             not the control. */}
         {isOwner ? (
           <Card className="mb-6">
-            <Text className="text-lg font-semibold text-brown-800 mb-1">🐾 Pet sitters</Text>
+            <IconLabel icon="paw" size={22} className="text-lg font-semibold text-brown-800" wrapClassName="mb-1">Pet sitters</IconLabel>
             <Text className="text-tan-500 mb-3">
               Sitters aren&apos;t household members. They read the pets and guides you
               share, tick off today&apos;s tasks, and can change nothing. And you can
@@ -657,8 +657,7 @@ export function HouseholdScreen() {
         <ScreenContainer variant="content">
           {/* Explain box */}
           <Card className="bg-cream-100 mb-4">
-            {/* Explicit NBSP: a plain JSX space after the emoji rendered flush (QA). */}
-            <Text className="text-brown-800 font-medium mb-1">{'🏠\u00A0One home for your pets'}</Text>
+            <IconLabel icon="home" size={22} className="text-brown-800 font-medium" wrapClassName="mb-1">One home for your pets</IconLabel>
             <Text className="text-brown-600 text-sm">
               Everyone in your household shares all pets and guides. Invite your partner or
               family so you can keep care instructions up to date together.
@@ -717,7 +716,7 @@ export function HouseholdScreen() {
               </View>
             ) : householdsError ? (
               <Card className="items-center py-8">
-                <Text className="text-5xl mb-4">🏠</Text>
+                <Icon name="home" size={60} style={{ marginBottom: 16 }} />
                 <Text className="text-xl font-semibold text-brown-800 mb-2">
                   {"Couldn't load your household"}
                 </Text>
@@ -728,7 +727,7 @@ export function HouseholdScreen() {
               </Card>
             ) : (
               <Card className="items-center py-8">
-                <Text className="text-5xl mb-4">🏠</Text>
+                <Icon name="home" size={60} style={{ marginBottom: 16 }} />
                 <Text className="text-xl font-semibold text-brown-800 mb-2">
                   No household yet
                 </Text>

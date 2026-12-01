@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View, Text, ScrollView, Pressable, ActivityIndicator } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Button, Card, ScreenContainer, ScreenHeader } from '../components';
+import { Button, Card, ScreenContainer, ScreenHeader, Icon } from '../components';
 import { useData } from '../contexts';
 import { COLORS } from '../constants';
 import { formatDate } from '../lib/dates';
@@ -69,7 +69,7 @@ export function CheatSheetsScreen({ navigation }: Props) {
           {guides.length === 0 ? (
             <Card>
               <View className="items-center py-8">
-                <Text className="text-5xl mb-4">🤖</Text>
+                <Icon name="crown-ai" size={60} style={{ marginBottom: 16 }} />
                 <Text className="text-xl font-semibold text-brown-800 mb-2">No guides yet</Text>
                 <Text className="text-tan-500 text-center mb-4">
                   A cheat sheet is a one-page summary of a guide, so you&apos;ll need a

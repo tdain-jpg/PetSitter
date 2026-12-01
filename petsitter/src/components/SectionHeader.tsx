@@ -1,11 +1,13 @@
 import { View, Text, Pressable } from 'react-native';
 import { useState } from 'react';
 import { COLORS } from '../constants';
+import { Icon, type IconName } from './Icon';
 import type { ReactNode } from 'react';
 
 interface SectionHeaderProps {
   title: string;
-  icon?: string;
+  /** A brand icon beside the title (emoji are no longer accepted here). */
+  icon?: IconName;
   children: ReactNode;
   defaultExpanded?: boolean;
   rightAction?: {
@@ -47,7 +49,7 @@ export function SectionHeader({
           >
             ›
           </Text>
-          {icon && <Text style={{ fontSize: 18 }}>{icon}</Text>}
+          {icon ? <Icon name={icon} size={22} /> : null}
           <Text className="text-base font-semibold text-brown-800">{title}</Text>
         </Pressable>
         {rightAction && (

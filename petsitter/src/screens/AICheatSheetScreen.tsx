@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
-import { Button, Card, CheatSheetView, ScreenContainer, SecurityNote , MissingPetsNotice } from '../components';
+import { Button, Card, CheatSheetView, ScreenContainer, SecurityNote , MissingPetsNotice, Icon, IconLabel } from '../components';
 import { useData } from '../contexts';
 import { useGuideWithPets } from '../hooks';
 import { supabase } from '../lib/supabase';
@@ -388,7 +388,7 @@ export function AICheatSheetScreen({ navigation, route }: Props) {
                     read it, and sending someone back two screens to find
                     "Export as PDF" is asking them to remember where it was. */}
                 <Button
-                  title="🖨️ Print"
+                  title="Print" icon="print"
                   onPress={() => (navigation as any).navigate('PDFPreview', { guideId })}
                   variant="secondary"
                 />
@@ -396,7 +396,7 @@ export function AICheatSheetScreen({ navigation, route }: Props) {
             ) : null}
           </View>
           <View className="mt-4">
-            <Text className="text-2xl font-bold text-brown-800">🖨️ Printable Cheat Sheet</Text>
+            <Text className="text-2xl font-bold text-brown-800">Printable Cheat Sheet</Text>
             <Text className="text-tan-500">{guide.title}</Text>
           </View>
         </ScreenContainer>
@@ -419,9 +419,7 @@ export function AICheatSheetScreen({ navigation, route }: Props) {
         ) : !cheatSheet ? (
           showCrownPaywall ? (
             <Card className="items-center py-8 bg-warm-50 border-warm-300">
-              <Text className="text-xl font-semibold text-brown-800 mb-2 text-center">
-                ✨ Pawstructions Plus
-              </Text>
+              <IconLabel icon="crown-ai" size={26} center className="text-xl font-semibold text-brown-800" wrapClassName="mb-2">Pawstructions Plus</IconLabel>
               <Text className="text-brown-600 text-center mb-6">
                 {canEdit
                   ? "This guide has already had its free cheat sheet. Plus covers the cost of the AI that writes them: unlimited sheets for your whole household, $3 a month or $24 a year."
@@ -434,12 +432,12 @@ export function AICheatSheetScreen({ navigation, route }: Props) {
                     complete, for pets that are not theirs. */}
                 {canEdit ? (
                   <Button
-                    title="✨ See Plus"
+                    title="See Plus" icon="crown-ai"
                     onPress={() => navigation.navigate('UnlockCrown', { guideId })}
                   />
                 ) : null}
                 <Button
-                  title="👀 See a Sample Cheat Sheet"
+                  title="See a Sample Cheat Sheet" icon="reveal"
                   onPress={() => navigation.navigate('SampleCheatSheet')}
                   variant="outline"
                 />
@@ -447,7 +445,7 @@ export function AICheatSheetScreen({ navigation, route }: Props) {
             </Card>
           ) : (
             <Card className="items-center py-8">
-              <Text className="text-5xl mb-4">🤖</Text>
+              <Icon name="crown-ai" size={60} style={{ marginBottom: 16 }} />
               {/* A sitter reads cheat sheets; they do not commission them.
                   Generating spends the household's one free generation or its
                   Crown, and neither belongs to the sitter — so for them this is
@@ -484,7 +482,8 @@ export function AICheatSheetScreen({ navigation, route }: Props) {
               {canEdit ? (
                 <>
                   <Button
-                    title={generating ? 'Generating...' : '✨ Generate Cheat Sheet'}
+                    title={generating ? 'Generating...' : 'Generate Cheat Sheet'}
+                    icon="ai-flourish"
                     onPress={handleGenerate}
                     loading={generating}
                     disabled={generating}
@@ -526,9 +525,7 @@ export function AICheatSheetScreen({ navigation, route }: Props) {
 
             {showCrownPaywall ? (
               <Card className="items-center py-8 mb-8 bg-warm-50 border-warm-300">
-                <Text className="text-xl font-semibold text-brown-800 mb-2 text-center">
-                  ✨ Pawstructions Plus
-                </Text>
+                <IconLabel icon="crown-ai" size={26} center className="text-xl font-semibold text-brown-800" wrapClassName="mb-2">Pawstructions Plus</IconLabel>
                 <Text className="text-brown-600 text-center mb-6">
                   {canEdit
                     ? 'Your free cheat sheet for this guide is above. Plus covers the cost of the AI, so you can rewrite it whenever the details change: $3 a month or $24 a year for your household.'
@@ -537,7 +534,7 @@ export function AICheatSheetScreen({ navigation, route }: Props) {
                 <View className="w-full">
                   {canEdit ? (
                     <Button
-                      title="✨ See Plus"
+                      title="See Plus" icon="crown-ai"
                       onPress={() => navigation.navigate('UnlockCrown', { guideId })}
                     />
                   ) : null}
@@ -559,7 +556,7 @@ export function AICheatSheetScreen({ navigation, route }: Props) {
                 {canEdit ? (
                   <>
                     <Button
-                      title="🔄 Regenerate"
+                      title="Regenerate" icon="regenerate"
                       onPress={handleGenerate}
                       loading={generating}
                       disabled={generating}

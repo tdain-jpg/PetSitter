@@ -165,7 +165,7 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
             {magicLinkSent && (
               <View className="mt-4 bg-primary-50 border border-primary-200 rounded-lg p-3">
                 <Text className="text-primary-700 text-sm text-center">
-                  ✉️ Check your inbox for a sign-in link.
+                  Check your inbox for a sign-in link.
                 </Text>
               </View>
             )}
