@@ -11,7 +11,7 @@ import {
   Platform,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Button, Card, SectionHeader, ContactCard, SensitiveValue, ScreenContainer, Icon, speciesIconName } from '../components';
+import { Button, Card, SectionHeader, ContactCard, SensitiveValue, ScreenContainer, Icon, speciesIconName, IconLabel } from '../components';
 import { friendlyError } from '../lib/errors';
 
 // @ts-ignore
@@ -97,12 +97,23 @@ export function SharedGuideViewScreen({ navigation, route }: Props) {
     return (
       <View className="flex-1 items-center justify-center bg-cream-200 px-6">
         <Icon name="share-link" size={60} style={{ marginBottom: 16 }} />
-        <Text className="text-xl text-brown-800 font-semibold text-center mb-2">
-          Link Not Available
+        {/* Whoever lands here is usually a sitter at the door, holding a
+            link the owner switched off or replaced. The old screen said only
+            "Link Not Available": true, and no help. It now says what the
+            page was and the one thing that fixes it. */}
+        <Text accessibilityRole="header" aria-level={1} className="text-xl text-secondary-600 font-bold text-center mb-2">
+          This link has been turned off
         </Text>
-        <Text className="text-tan-500 text-center mb-6">
-          {error || 'This share link is invalid or has expired.'}
+        <Text className="text-brown-700 text-center leading-6 mb-2" style={{ maxWidth: 420 }}>
+          It was a pet care guide shared through Pawstructions. Owners switch links off when a
+          trip ends or when they send a new one.
         </Text>
+        <Text className="text-brown-800 font-semibold text-center leading-6 mb-6" style={{ maxWidth: 420 }}>
+          Ask the person who sent it for a fresh link. It takes them a few seconds.
+        </Text>
+        {error && !/invalid or has expired/i.test(error) ? (
+          <Text className="text-brown-600 text-sm text-center mb-4">{error}</Text>
+        ) : null}
         {canGoBack ? (
           <Button
             title="Go Back"
@@ -264,6 +275,27 @@ export function SharedGuideViewScreen({ navigation, route }: Props) {
                     </View>
                   </View>
 
+                  {/* Meds first. A missed or doubled dose is the mistake on
+                      this page that can hurt the animal, so the day's doses
+                      sit right under the pet's name, before anything else. */}
+                  {pet.medications.length > 0 ? (
+                    <View className="mt-3 rounded-xl bg-warm-50 border border-warm-300 px-3 py-2">
+                      <IconLabel icon="medication" size={20} className="text-secondary-600 font-bold">
+                        Meds today
+                      </IconLabel>
+                      {pet.medications.map((med, idx) => (
+                        <Text key={idx} className="text-brown-800 mt-1 leading-6">
+                          <Text className="font-bold">{med.name}</Text>
+                          {med.dosage ? ` ${med.dosage}` : ''}
+                          {med.times && med.times.filter(Boolean).length > 0
+                            ? ` at ${med.times.filter(Boolean).map(formatTaskTime).join(' and ')}`
+                            : med.frequency ? `, ${med.frequency}` : ''}
+                          {med.with_food ? ', with food' : ''}
+                        </Text>
+                      ))}
+                    </View>
+                  ) : null}
+
                   {/* Pet Details */}
                   {(pet.age != null || pet.weight != null) && (
                     <View className="flex-row mt-3 gap-4">
@@ -281,11 +313,11 @@ export function SharedGuideViewScreen({ navigation, route }: Props) {
                   {/* Feeding Schedule */}
                   {pet.feeding_schedule.length > 0 && (
                     <View className="mt-3 pt-3 border-t border-tan-200">
-                      <Text className="text-brown-700 font-medium mb-2">Feeding Schedule</Text>
+                      <Text className="text-secondary-600 font-bold mb-2">Feeding</Text>
                       {pet.feeding_schedule.map((schedule, idx) => (
-                        <View key={idx} className="flex-row mb-1">
-                          <Text className="text-tan-500 w-20">{formatTaskTime(schedule.time)}</Text>
-                          <Text className="text-brown-600 flex-1">
+                        <View key={idx} className="flex-row items-center mb-2" style={{ gap: 10 }}>
+                          {schedule.time ? <TimeChip>{formatTaskTime(schedule.time)}</TimeChip> : null}
+                          <Text className="text-brown-800 flex-1">
                             {/* Joined from what exists: a blank amount used
                                 to leave a trailing dash on the page a sitter
                                 reads. */}
@@ -301,21 +333,26 @@ export function SharedGuideViewScreen({ navigation, route }: Props) {
                   {/* Medications */}
                   {pet.medications.length > 0 && (
                     <View className="mt-3 pt-3 border-t border-tan-200">
-                      <Text className="text-brown-700 font-medium mb-2">Medications</Text>
+                      <Text className="text-secondary-600 font-bold mb-2">Medications</Text>
                       {pet.medications.map((med, idx) => (
-                        <View key={idx} className="mb-2">
-                          <Text className="text-brown-600 font-medium">{med.name}</Text>
-                          <Text className="text-tan-500 text-sm">
-                            {med.dosage} - {med.frequency}
-                            {med.with_food ? ' (with food)' : ''}
+                        <View key={idx} className="mb-3">
+                          <Text className="text-brown-800 font-bold text-base">{med.name}</Text>
+                          {/* The dose was small secondary text: the faintest
+                              type on the page carried the most dangerous fact. */}
+                          <Text className="text-brown-800 font-semibold">
+                            {[med.dosage?.trim(), med.frequency?.trim(), med.with_food ? 'with food' : '']
+                              .filter(Boolean)
+                              .join(' · ')}
                           </Text>
-                          {med.times && med.times.filter(Boolean).length > 0 && (
-                            <Text className="text-tan-500 text-sm">
-                              {med.times.filter(Boolean).map(formatTaskTime).join(', ')}
-                            </Text>
-                          )}
+                          {med.times && med.times.filter(Boolean).length > 0 ? (
+                            <View className="flex-row flex-wrap mt-1" style={{ gap: 6 }}>
+                              {med.times.filter(Boolean).map((t, i) => (
+                                <TimeChip key={i}>{formatTaskTime(t)}</TimeChip>
+                              ))}
+                            </View>
+                          ) : null}
                           {med.notes ? (
-                            <Text className="text-tan-500 text-sm">{med.notes}</Text>
+                            <Text className="text-brown-700 text-sm mt-1">{med.notes}</Text>
                           ) : null}
                         </View>
                       ))}
@@ -578,5 +615,14 @@ function CallButton({
         {label}
       </Text>
     </Pressable>
+  );
+}
+
+/** A time of day as a small tag, so times scan down the page at a glance. */
+function TimeChip({ children }: { children: React.ReactNode }) {
+  return (
+    <View className="rounded-full bg-primary-50 border border-primary-200 px-2.5 py-0.5">
+      <Text className="text-secondary-600 text-sm font-semibold">{children}</Text>
+    </View>
   );
 }
