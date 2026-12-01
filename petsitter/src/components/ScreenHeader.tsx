@@ -79,7 +79,7 @@ export function ScreenHeader({
           )}
         </View>
         <Text
-          accessibilityRole="header"
+          accessibilityRole="header" aria-level={1}
           className="text-2xl font-bold text-brown-800 mt-4"
         >
           {title}

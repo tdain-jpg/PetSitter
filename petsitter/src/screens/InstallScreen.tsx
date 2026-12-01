@@ -21,7 +21,7 @@ function PlatformHeading({ icon, title, subtitle }: { icon: IconName; title: str
         <Icon name={icon} size={32} />
       </View>
       <View className="flex-1">
-        <Text accessibilityRole="header" className="text-lg font-semibold text-brown-800">
+        <Text accessibilityRole="header" aria-level={2} className="text-lg font-semibold text-brown-800">
           {title}
         </Text>
         <Text className="text-tan-500 text-sm">{subtitle}</Text>
@@ -52,7 +52,7 @@ export function InstallScreen({ navigation }: InstallScreenProps) {
             </Pressable>
           )}
 
-          <Text accessibilityRole="header" className="text-3xl font-bold text-brown-800 mb-2">
+          <Text accessibilityRole="header" aria-level={1} className="text-3xl font-bold text-brown-800 mb-2">
             Install Pawstructions
           </Text>
           <Text className="text-tan-600 leading-6 mb-6">

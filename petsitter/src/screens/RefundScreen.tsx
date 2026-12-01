@@ -20,7 +20,7 @@ export function RefundScreen(_props: RefundScreenProps) {
         <View className="flex-row items-center mb-2">
           <Icon name="check" size={28} style={{ marginRight: 10 }} />
           <Text
-            accessibilityRole="header"
+            accessibilityRole="header" aria-level={2}
             className="flex-1 text-lg font-semibold text-brown-800"
           >
             14 days, no questions asked

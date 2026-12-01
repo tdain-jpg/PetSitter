@@ -15,7 +15,9 @@ import type { FAQScreenProps } from '../navigation/types';
 function QA({ q, children }: { q: string; children: React.ReactNode }) {
   return (
     <View className="mb-4">
-      <Text className="text-brown-800 font-semibold leading-6 mb-1">{q}</Text>
+      {/* Level 3 under the section headings, so a screen reader can jump
+          question to question the way a sighted reader scans. */}
+      <Text accessibilityRole="header" aria-level={3} className="text-brown-800 font-semibold leading-6 mb-1">{q}</Text>
       <Text className="text-brown-700 leading-6">{children}</Text>
     </View>
   );

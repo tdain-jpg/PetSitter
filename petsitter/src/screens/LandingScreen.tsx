@@ -60,7 +60,7 @@ function Outcome({ icon, title, body }: { icon: IconName; title: string; body: s
         <Icon name={icon} size={36} />
       </View>
       <View className="flex-1">
-        <Text accessibilityRole="header" className="text-xl font-bold text-secondary-600 mb-1">{title}</Text>
+        <Text accessibilityRole="header" aria-level={2} className="text-xl font-bold text-secondary-600 mb-1">{title}</Text>
         <Text className="text-brown-700 text-base leading-6">{body}</Text>
       </View>
     </View>
@@ -178,7 +178,7 @@ export function LandingScreen({ navigation }: Props) {
         {/* Not a marketplace: who this is for, said once, before the features. */}
         <View className="px-6 py-8 bg-cream-50 border-y border-cream-300">
           <ScreenContainer variant="content">
-            <Text accessibilityRole="header" className="text-2xl font-bold text-secondary-600 text-center mb-3">
+            <Text accessibilityRole="header" aria-level={2} className="text-2xl font-bold text-secondary-600 text-center mb-3">
               For the people you already rely on
             </Text>
             <Text className="text-brown-700 text-center text-base leading-6">
@@ -206,7 +206,7 @@ export function LandingScreen({ navigation }: Props) {
         {/* How It Works */}
         <View className="px-6 py-10 bg-cream-50 border-y border-cream-300">
           <ScreenContainer variant="content">
-          <Text accessibilityRole="header" className="text-2xl font-bold text-secondary-600 text-center mb-6">
+          <Text accessibilityRole="header" aria-level={2} className="text-2xl font-bold text-secondary-600 text-center mb-6">
             How it works
           </Text>
 
@@ -263,7 +263,7 @@ export function LandingScreen({ navigation }: Props) {
               owner pitch above. */}
         <View className="px-6 py-10 bg-cream-200">
           <ScreenContainer variant="content">
-            <Text accessibilityRole="header" className="text-2xl font-bold text-secondary-600 text-center mb-4">
+            <Text accessibilityRole="header" aria-level={2} className="text-2xl font-bold text-secondary-600 text-center mb-4">
               Run your own pet-sitting business
             </Text>
             <Text className="text-brown-700 text-center font-semibold mb-3">
