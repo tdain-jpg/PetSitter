@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { formatTaskTime } from '../lib/routineTasks';
+import { useState, useEffect, useMemo } from 'react';
+import { TIME_BLOCKS, buildGeneratedTasks, formatTaskTime, sortRoutineTasks } from '../lib/routineTasks';
 import {
   View,
   Text,
@@ -27,6 +27,10 @@ import { flightContactLine, flightTitle, formatFlightWhen } from '../lib/flights
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SharedGuideView'>;
 
+const dial = (phone: string) => {
+  Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`).catch(() => {});
+};
+
 export function SharedGuideViewScreen({ navigation, route }: Props) {
   const { code } = route.params;
   const { getSharedGuideBundle } = useData();
@@ -43,6 +47,20 @@ export function SharedGuideViewScreen({ navigation, route }: Props) {
   useEffect(() => {
     loadSharedGuide();
   }, [code]);
+
+  // The same routine the owner's checklist builds, from the same inputs, so
+  // the sitter reading the link sees the day the owner wrote. Read-only here:
+  // ticking needs an account, and the link deliberately does not.
+  const routine = useMemo(() => {
+    if (!guide) return [];
+    const generated = buildGeneratedTasks(guide.id, guidePets, guide.daily_routine?.hidden_task_keys ?? []);
+    const custom = guide.daily_routine?.tasks?.filter((t) => t.is_custom) ?? [];
+    const tasks = sortRoutineTasks([...generated, ...custom]);
+    return TIME_BLOCKS.map((block) => ({
+      block,
+      tasks: tasks.filter((t) => t.time_block === block.id),
+    })).filter((g) => g.tasks.length > 0);
+  }, [guide, guidePets]);
 
   const loadSharedGuide = async () => {
     setLoading(true);
@@ -103,26 +121,21 @@ export function SharedGuideViewScreen({ navigation, route }: Props) {
     );
   }
 
+  // The two numbers a sitter needs in a hurry, pinned above the scroll so
+  // they never have to hunt: the primary emergency contact (or the first one
+  // with a number) and the first vet on the guide.
+  const contactWithPhone =
+    guide.emergency_contacts.find((c) => c.is_primary && c.phone?.trim()) ??
+    guide.emergency_contacts.find((c) => c.phone?.trim());
+  const vetPhone = guidePets.map((p) => p.vet_info?.phone?.trim()).find(Boolean);
+  const firstName = contactWithPhone?.name?.trim().split(/\s+/)[0];
+
   return (
     <View className="flex-1 bg-cream-200">
       <StatusBar style="dark" />
 
-      {/* Read-Only Banner */}
-      <View
-        style={{ backgroundColor: COLORS.secondary }}
-        className="px-4 pt-12 pb-3"
-      >
-        <ScreenContainer variant="content">
-          <View className="flex-row items-center justify-center">
-            <Text className="text-white font-medium">
-              👁️ Read-Only View
-            </Text>
-          </View>
-        </ScreenContainer>
-      </View>
-
       {/* Header */}
-      <View className="bg-cream-50 border-b border-tan-200">
+      <View className="bg-cream-50 border-b border-tan-200 pt-8">
         <ScreenContainer variant="content">
           <View className="flex-row items-center px-4 py-3">
             {canGoBack ? (
@@ -146,37 +159,83 @@ export function SharedGuideViewScreen({ navigation, route }: Props) {
                 `.length > 0` and `!= null` guards elsewhere are already
                 booleans and are fine as they are. */}
             {(guide.start_date || guide.end_date) ? (
-              <Text className="text-tan-500 mt-1">
-                📅 {formatDate(guide.start_date)}
-                {guide.end_date && ` → ${formatDate(guide.end_date)}`}
-              </Text>
+              <View className="flex-row items-center mt-1" style={{ gap: 6 }}>
+                <Icon name="calendar" size={18} />
+                <Text className="text-brown-700">
+                  {formatDate(guide.start_date)}
+                  {guide.end_date ? ` → ${formatDate(guide.end_date)}` : ''}
+                </Text>
+              </View>
             ) : null}
+            {/* The privacy note, cut from a two-paragraph card that sat
+                between the sitter and the guide to one line under the title. */}
+            <View className="flex-row items-center mt-2" style={{ gap: 6 }}>
+              <Icon name="privacy" size={20} />
+              <Text className="text-brown-600 text-sm flex-1">
+                Read-only. Codes stay hidden until you tap them, and the owner can turn this link off.
+              </Text>
+            </View>
           </View>
+
+          {contactWithPhone || vetPhone ? (
+            <View className="flex-row px-4 pb-4" style={{ gap: 10 }}>
+              {contactWithPhone ? (
+                <CallButton
+                  label={`Call ${firstName || 'contact'}`}
+                  a11y={`Call ${contactWithPhone.name} at ${contactWithPhone.phone}`}
+                  icon="phone"
+                  onPress={() => dial(contactWithPhone.phone)}
+                  filled
+                />
+              ) : null}
+              {vetPhone ? (
+                <CallButton label="Call vet" a11y={`Call the vet at ${vetPhone}`} icon="vet" onPress={() => dial(vetPhone)} />
+              ) : null}
+            </View>
+          ) : null}
         </ScreenContainer>
       </View>
 
       <ScrollView className="flex-1 p-4">
         <ScreenContainer variant="content">
-          {/* Privacy Notice */}
-          <Card className="mb-4 bg-primary-50 border-primary-200">
-            <View className="flex-row items-start">
-              <Text className="text-2xl mr-3">🔒</Text>
-              <View className="flex-1">
-                <Text className="text-brown-800 font-medium mb-1">Shared Guide</Text>
-                <Text className="text-tan-600 text-sm">
-                  This guide has been shared with you for viewing. Some sensitive information
-                  may be included. Please handle this information responsibly.
-                </Text>
-                <Text className="text-tan-600 text-sm mt-2">
-                  Codes and passwords stay hidden until you tap to reveal them, and the owner
-                  can turn this link off at any time.
-                </Text>
-              </View>
-            </View>
-          </Card>
+          {/* Today's routine leads: it is what the sitter opened the link to
+              do. Then who to call, then the pets in detail. */}
+          {routine.length > 0 ? (
+            <SectionHeader title="Daily routine">
+              {routine.map(({ block, tasks }) => (
+                <View key={block.id} className="mb-3">
+                  <View className="flex-row items-center mb-2" style={{ gap: 8 }}>
+                    <Icon name={block.id} size={22} />
+                    <Text className="text-base font-bold text-secondary-600">{block.label}</Text>
+                  </View>
+                  {tasks.map((task) => (
+                    <View key={task.id} className="flex-row py-2 border-b border-tan-200">
+                      <Text className="text-brown-600 w-20">{task.time ? formatTaskTime(task.time) : ''}</Text>
+                      <View className="flex-1">
+                        <Text className="text-brown-800 font-semibold">{task.title}</Text>
+                        {task.description ? <Text className="text-brown-600 text-sm">{task.description}</Text> : null}
+                        {task.notes ? <Text className="text-brown-600 text-sm italic">Note: {task.notes}</Text> : null}
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              ))}
+            </SectionHeader>
+          ) : null}
+
+          {/* Emergency Contacts */}
+          <SectionHeader title={`Emergency Contacts (${guide.emergency_contacts.length})`} >
+            {guide.emergency_contacts.length === 0 ? (
+              <Text className="text-tan-500">No emergency contacts added.</Text>
+            ) : (
+              guide.emergency_contacts.map((contact) => (
+                <ContactCard key={contact.id} contact={contact} readOnly />
+              ))
+            )}
+          </SectionHeader>
 
           {/* Pets Section */}
-          <SectionHeader title={`Pets (${guidePets.length})`} icon="🐾">
+          <SectionHeader title={`Pets (${guidePets.length})`}>
             {guidePets.length === 0 ? (
               <Text className="text-tan-500">No pets in this guide.</Text>
             ) : (
@@ -290,22 +349,18 @@ export function SharedGuideViewScreen({ navigation, route }: Props) {
                         <Text className="text-tan-500">{pet.vet_info.clinic}</Text>
                       ) : null}
                       {pet.vet_info.phone ? (
-                        <Text className="text-secondary-600">{pet.vet_info.phone}</Text>
+                        <Pressable
+                          onPress={() => dial(pet.vet_info!.phone!)}
+                          accessibilityRole="link"
+                          accessibilityLabel={`Call the vet at ${pet.vet_info.phone}`}
+                          style={{ minHeight: 44, justifyContent: 'center' }}
+                        >
+                          <Text className="text-secondary-600 underline">{pet.vet_info.phone}</Text>
+                        </Pressable>
                       ) : null}
                     </View>
                   ) : null}
                 </Card>
-              ))
-            )}
-          </SectionHeader>
-
-          {/* Emergency Contacts */}
-          <SectionHeader title={`Emergency Contacts (${guide.emergency_contacts.length})`} icon="🚨">
-            {guide.emergency_contacts.length === 0 ? (
-              <Text className="text-tan-500">No emergency contacts added.</Text>
-            ) : (
-              guide.emergency_contacts.map((contact) => (
-                <ContactCard key={contact.id} contact={contact} readOnly />
               ))
             )}
           </SectionHeader>
@@ -474,5 +529,54 @@ export function SharedGuideViewScreen({ navigation, route }: Props) {
         </ScreenContainer>
       </ScrollView>
     </View>
+  );
+}
+
+function CallButton({
+  label,
+  a11y,
+  icon,
+  onPress,
+  filled = false,
+}: {
+  label: string;
+  a11y: string;
+  icon: 'phone' | 'vet';
+  onPress: () => void;
+  filled?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="link"
+      accessibilityLabel={a11y}
+      style={({ pressed }) => ({
+        flex: 1,
+        minHeight: 48,
+        borderRadius: 10,
+        borderWidth: 2,
+        borderColor: COLORS.secondary,
+        backgroundColor: filled ? COLORS.secondary : COLORS.creamLight,
+        opacity: pressed ? 0.85 : 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 8,
+        paddingHorizontal: 12,
+      })}
+    >
+      {/* The brand icons are two-tone, so on the navy button the icon sits
+          on a small cream disc rather than being tinted flat white. */}
+      {filled ? (
+        <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: COLORS.creamLight, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name={icon} size={22} />
+        </View>
+      ) : (
+        <Icon name={icon} size={24} />
+      )}
+      <Text numberOfLines={1} style={{ color: filled ? COLORS.white : COLORS.secondary, fontSize: 16, fontWeight: '600' }}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
