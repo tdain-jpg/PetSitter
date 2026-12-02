@@ -906,7 +906,7 @@ export function PDFPreviewScreen({ navigation, route }: Props) {
       <View className="px-4 pt-12 pb-4 bg-cream-50 border-b border-tan-200">
         <ScreenContainer variant="content">
           <View className="flex-row items-center justify-between">
-            <Button title="← Back" onPress={() => safeGoBack(navigation)} variant="outline" />
+            <Button title="Back" back onPress={() => safeGoBack(navigation)} variant="outline" />
             <Button
               title="Export" icon="print"
               onPress={handleExport}

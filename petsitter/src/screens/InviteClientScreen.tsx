@@ -104,7 +104,7 @@ export function InviteClientScreen({ navigation }: InviteClientScreenProps) {
           {/* In a row, like every other screen: on its own a Button stretches
               to the full width of the column. */}
           <View className="flex-row">
-            <Button title="← Back" onPress={() => safeGoBack(navigation)} variant="outline" />
+            <Button title="Back" back onPress={() => safeGoBack(navigation)} variant="outline" />
           </View>
           <View className="mt-4">
             <Text className="text-2xl font-bold text-brown-800">Invite a client</Text>

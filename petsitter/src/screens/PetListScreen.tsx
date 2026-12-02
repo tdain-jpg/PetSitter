@@ -36,7 +36,7 @@ export function PetListScreen({ navigation }: Props) {
 
       <ScreenHeader width="wide"
         title="My Pets"
-        backLabel="← Home"
+        backLabel="Home"
         onBack={() => navigation.navigate('Home')}
         showHome={false}
       />

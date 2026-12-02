@@ -115,7 +115,7 @@ export function GuideDetailScreen({ navigation, route }: Props) {
         <ScreenContainer variant="content">
           <View className="flex-row items-center justify-between px-4 pt-12 pb-4">
             <View className="flex-row items-center" style={{ gap: 16 }}>
-              <Button title="← Back" onPress={() => safeGoBack(navigation)} variant="outline" />
+              <Button title="Back" back onPress={() => safeGoBack(navigation)} variant="outline" />
               <Button title="Home" onPress={() => navigation.navigate('Home')} variant="outline" />
             </View>
             {canEdit ? <Button title="Edit" onPress={handleEdit} variant="primary" /> : null}

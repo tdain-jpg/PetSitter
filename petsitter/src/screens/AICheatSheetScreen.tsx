@@ -375,7 +375,7 @@ export function AICheatSheetScreen({ navigation, route }: Props) {
       <View className="px-4 pt-12 pb-4 bg-cream-50 border-b border-tan-200">
         <ScreenContainer variant="content">
           <View className="flex-row items-center justify-between">
-            <Button title="← Back" onPress={() => safeGoBack(navigation)} variant="outline" />
+            <Button title="Back" back onPress={() => safeGoBack(navigation)} variant="outline" />
             {cheatSheet ? (
               <View className="flex-row" style={{ gap: 8 }}>
                 <Button
@@ -496,7 +496,7 @@ export function AICheatSheetScreen({ navigation, route }: Props) {
                 </>
               ) : (
                 <Button
-                  title="← Back to the guide"
+                  title="Back to the guide" back
                   onPress={() => safeGoBack(navigation)}
                   variant="outline"
                 />

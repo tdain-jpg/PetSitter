@@ -661,7 +661,7 @@ export function GuideFormScreen({ navigation, route }: Props) {
         {/* Header */}
         <ScreenHeader width="form"
           title={isEditing ? 'Edit Guide' : 'New Guide'}
-          backLabel={isEditing ? '← Done' : 'Cancel'}
+          backLabel={isEditing ? 'Done' : 'Cancel'}
           onBack={() => safeGoBack(navigation)}
         />
 

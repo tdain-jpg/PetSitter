@@ -11,7 +11,7 @@ import type { MainStackParamList } from "../navigation/types";
  *
  * There were two patterns. Nine screens used this component, which rendered a
  * small text arrow pinned to the left edge with a centred title. Seventeen
- * hand-rolled `<Button title="← Back" variant="outline">` above the content.
+ * hand-rolled `<Button title="Back" back variant="outline">` above the content.
  * Same behaviour — both call safeGoBack — but visibly different controls in the
  * same app, which is what got reported.
  *
@@ -45,7 +45,7 @@ export function ScreenHeader({
   title,
   showBack = true,
   showHome = true,
-  backLabel = "← Back",
+  backLabel = "Back",
   onBack,
   width = "content",
 }: ScreenHeaderProps) {
@@ -68,7 +68,7 @@ export function ScreenHeader({
       <ScreenContainer variant={width}>
         <View className="flex-row items-center justify-between">
           {showBack ? (
-            <Button title={backLabel} onPress={handleBack} variant="outline" />
+            <Button title={backLabel} onPress={handleBack} variant="outline" back={backLabel !== "Cancel"} />
           ) : (
             <View />
           )}

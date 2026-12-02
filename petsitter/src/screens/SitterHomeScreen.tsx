@@ -345,7 +345,7 @@ export function SitterHomeScreen({ navigation }: Props) {
             {ownsPets ? (
               <View className="flex-row mb-2">
                 <Button
-                  title="← My pets"
+                  title="My pets" back
                   onPress={() => navigation.navigate('Home')}
                   variant="outline"
                 />

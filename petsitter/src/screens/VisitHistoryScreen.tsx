@@ -135,7 +135,7 @@ export function VisitHistoryScreen({ navigation, route }: VisitHistoryScreenProp
           {/* In a flex-row like every other screen's header. Without it the
               button stretched to the full width of the container. */}
           <View className="flex-row items-center justify-between">
-            <Button title="← Back" onPress={() => safeGoBack(navigation)} variant="outline" />
+            <Button title="Back" back onPress={() => safeGoBack(navigation)} variant="outline" />
             <Button title="Home" onPress={() => navigation.navigate('Home')} variant="outline" />
           </View>
           <View className="mt-4">

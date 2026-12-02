@@ -1,6 +1,7 @@
 import { Text, ActivityIndicator, Pressable, View } from 'react-native';
 import { COLORS } from '../constants';
 import { Icon, type IconName } from './Icon';
+import { Chevron } from './Chevron';
 
 interface ButtonProps {
   title: string;
@@ -26,6 +27,8 @@ interface ButtonProps {
    * a small cream disc; on an outline button they sit on the page as-is.
    */
   icon?: IconName;
+  /** A drawn back chevron before the title, for Back-style buttons. */
+  back?: boolean;
 }
 
 export function Button({
@@ -36,6 +39,7 @@ export function Button({
   loading = false,
   subtitle,
   icon,
+  back = false,
 }: ButtonProps) {
   const isDisabled = disabled || loading;
 
@@ -85,6 +89,7 @@ export function Button({
       ) : (
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {back ? <Chevron color={textColor} /> : null}
             {icon ? (
               variant === 'outline' ? (
                 <Icon name={icon} size={22} />

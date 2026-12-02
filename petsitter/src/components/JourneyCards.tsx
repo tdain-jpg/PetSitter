@@ -2,6 +2,8 @@ import { Icon } from './Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { CheckMark } from './CheckMark';
+import { Chevron } from './Chevron';
+import { COLORS } from '../constants';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Card } from './Card';
@@ -342,11 +344,11 @@ function FounderJourneyCard({ def, entry, data, dismissing, onCta, onDismiss }: 
                     accessibilityRole="button"
                     accessibilityLabel={card.cta.label}
                     hitSlop={4}
-                    className="mt-1 self-start"
+                    className="mt-1 self-start flex-row items-center"
+                    style={{ gap: 6 }}
                   >
-                    <Text className="text-primary-600 font-semibold text-sm">
-                      {card.cta.label} →
-                    </Text>
+                    <Text className="text-primary-600 font-semibold text-sm">{card.cta.label}</Text>
+                    <Chevron direction="right" color={COLORS.primaryDark} size={7} />
                   </Pressable>
                 )
               )}

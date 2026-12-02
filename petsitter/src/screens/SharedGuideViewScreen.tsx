@@ -150,7 +150,7 @@ export function SharedGuideViewScreen({ navigation, route }: Props) {
         <ScreenContainer variant="content">
           <View className="flex-row items-center px-4 py-3">
             {canGoBack ? (
-              <Button title="← Back" onPress={() => navigation.goBack()} variant="outline" />
+              <Button title="Back" back onPress={() => navigation.goBack()} variant="outline" />
             ) : (
               <Image
                 source={wordmark}

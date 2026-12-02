@@ -102,7 +102,7 @@ export function SampleCheatSheetScreen({ navigation }: Props) {
       <View className="px-4 pt-12 pb-4 bg-cream-50 border-b border-tan-200">
         <ScreenContainer variant="content">
           <View className="flex-row items-center">
-            <Button title="← Back" onPress={() => safeGoBack(navigation)} variant="outline" />
+            <Button title="Back" back onPress={() => safeGoBack(navigation)} variant="outline" />
           </View>
           <View className="mt-4">
             <Text className="text-2xl font-bold text-brown-800">Sample Cheat Sheet</Text>

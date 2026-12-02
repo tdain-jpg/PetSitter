@@ -25,7 +25,7 @@ type Props = NativeStackScreenProps<MainStackParamList, 'UnlockCrown'>;
 const FREE = [
   'Pets, guides, share links and PDFs, unlimited',
   'Family sharing and Home details',
-  'A sitter with the live checklist, check-ins and photos for 2 trips a year',
+  'A sitter with the live checklist, check-ins and photos on 2 trips a year. A trip is one guide you ask a sitter to take',
   'One AI cheat sheet per guide, with a PREVIEW watermark',
 ];
 const PLUS = [

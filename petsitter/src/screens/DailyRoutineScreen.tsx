@@ -13,6 +13,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Button, Card, Input, Select, ScreenContainer, SwitchRow, TimeField, Icon, IconLabel, speciesIconName } from '../components';
 import { PetCareSheet, type PetCareKind } from '../components/PetCareSheet';
 import { CheckMark } from '../components/CheckMark';
+import { Chevron } from '../components/Chevron';
 import { useAuth, useData } from '../contexts';
 import { useGuideWithPets } from '../hooks';
 import { parseLocalDate, toLocalDateKey } from '../lib/dates';
@@ -483,7 +484,7 @@ export function DailyRoutineScreen({ navigation, route }: Props) {
         <ScreenContainer variant="content">
         <View className="flex-row items-center justify-between px-4 pt-12 pb-2">
           <View className="flex-row items-center">
-            <Button title="← Back" onPress={() => safeGoBack(navigation)} variant="outline" />
+            <Button title="Back" back onPress={() => safeGoBack(navigation)} variant="outline" />
           </View>
           {canEdit ? (
             <Button title="+ Add Task" onPress={handleAddTask} variant="primary" />
@@ -504,22 +505,24 @@ export function DailyRoutineScreen({ navigation, route }: Props) {
         <View className="flex-row items-center justify-between px-4 py-3">
           <Pressable
             onPress={() => changeDate(-1)}
-            className="bg-tan-100 px-4 py-2 rounded-lg"
+            className="bg-tan-100 px-4 py-2 rounded-lg items-center justify-center"
+            style={{ minWidth: 48, minHeight: 44 }}
             accessibilityRole="button"
             accessibilityLabel="Previous day"
           >
-            <Text className="text-lg">←</Text>
+            <Chevron direction="left" color={COLORS.secondary} size={10} />
           </Pressable>
           <Text className="text-lg font-semibold text-brown-800">
             {formatDate(selectedDate)}
           </Text>
           <Pressable
             onPress={() => changeDate(1)}
-            className="bg-tan-100 px-4 py-2 rounded-lg"
+            className="bg-tan-100 px-4 py-2 rounded-lg items-center justify-center"
+            style={{ minWidth: 48, minHeight: 44 }}
             accessibilityRole="button"
             accessibilityLabel="Next day"
           >
-            <Text className="text-lg">→</Text>
+            <Chevron direction="right" color={COLORS.secondary} size={10} />
           </Pressable>
         </View>
 

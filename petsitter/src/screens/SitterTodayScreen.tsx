@@ -10,7 +10,6 @@ import { IconLabel } from '../components/IconLabel';
 import { DURATION, EASE_OUT, NATIVE_DRIVER, useReducedMotion } from '../lib/motion';
 import { useData } from '../contexts';
 import { dataService } from '../services';
-import { showAlert } from '../lib/dialogs';
 import { friendlyError } from '../lib/errors';
 import { toLocalDateKey } from '../lib/dates';
 import { formatTaskTime } from '../lib/routineTasks';
@@ -47,6 +46,10 @@ export function SitterTodayScreen({ navigation }: SitterTodayScreenProps) {
   // back to what the server last said.
   const [pending, setPending] = useState<Record<string, boolean>>({});
   const [failed, setFailed] = useState(false);
+  // A tick that did not save, said on the row itself. It used to be a modal
+  // alert: a sitter mid-round, one-handed, had to stop and dismiss a dialog,
+  // and once it was gone nothing showed WHICH task had not saved.
+  const [saveError, setSaveError] = useState<{ key: string; reason: string } | null>(null);
 
   const today = toLocalDateKey(new Date());
 
@@ -78,6 +81,7 @@ export function SitterTodayScreen({ navigation }: SitterTodayScreenProps) {
     if (key in pending) return; // one write per task at a time
     const want = !row.completed;
     setPending((p) => ({ ...p, [key]: want }));
+    setSaveError((e) => (e?.key === key ? null : e));
     try {
       if (!want) {
         await markTaskIncomplete(row.guideId, row.task.id, today);
@@ -100,7 +104,7 @@ export function SitterTodayScreen({ navigation }: SitterTodayScreenProps) {
         })) ?? prev
       );
     } catch (error: any) {
-      showAlert('Could not update', friendlyError(error, 'Please try again.'));
+      setSaveError({ key, reason: friendlyError(error, 'Check your connection.') });
     } finally {
       setPending((p) => {
         const { [key]: _drop, ...rest } = p;
@@ -120,7 +124,7 @@ export function SitterTodayScreen({ navigation }: SitterTodayScreenProps) {
       <View className="px-4 pt-12 pb-4 bg-cream-50 border-b border-tan-200">
         <ScreenContainer variant="content">
           <View className="flex-row items-center justify-between">
-            <Button title="← Back" onPress={() => safeGoBack(navigation)} variant="outline" />
+            <Button title="Back" back onPress={() => safeGoBack(navigation)} variant="outline" />
             <Button
               title="My Clients"
               onPress={() => navigation.navigate('SitterHome')}
@@ -212,7 +216,7 @@ export function SitterTodayScreen({ navigation }: SitterTodayScreenProps) {
                         accessibilityState={{ checked }}
                         accessibilityLabel={`${row.task.title}, for ${row.householdName}${
                           checked ? ', done' : ''
-                        }`}
+                        }${saveError?.key === key ? ", didn't save" : ''}`}
                         style={{ minHeight: 44 }}
                         className={`border rounded-xl px-4 py-3 mb-2 flex-row items-center ${
                           checked ? 'bg-primary-50 border-primary-200' : 'bg-cream-50 border-tan-200'
@@ -236,6 +240,15 @@ export function SitterTodayScreen({ navigation }: SitterTodayScreenProps) {
                           <Text className="text-primary-600 text-sm">{row.householdName}</Text>
                           {row.task.description ? (
                             <Text className="text-tan-500 text-sm">{row.task.description}</Text>
+                          ) : null}
+                          {saveError?.key === key ? (
+                            <Text
+                              accessibilityLiveRegion="polite"
+                              aria-live="polite"
+                              className="text-accent-600 text-sm font-semibold mt-1"
+                            >
+                              {`Didn't save. ${saveError.reason} Tap to try again.`}
+                            </Text>
                           ) : null}
                         </View>
                         {row.task.time ? (

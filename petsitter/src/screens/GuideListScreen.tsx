@@ -38,7 +38,7 @@ export function GuideListScreen({ navigation }: Props) {
 
       <ScreenHeader width="wide"
         title="My Guides"
-        backLabel="← Home"
+        backLabel="Home"
         onBack={() => navigation.navigate('Home')}
         showHome={false}
       />

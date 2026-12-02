@@ -402,7 +402,7 @@ export function PetDetailScreen({ navigation, route }: Props) {
       <View className="bg-cream-50 border-b border-tan-200">
         <ScreenContainer variant="content">
           <View className="flex-row items-center justify-between px-4 pt-12 pb-4">
-            <Button title="← Back" onPress={() => safeGoBack(navigation)} variant="outline" />
+            <Button title="Back" back onPress={() => safeGoBack(navigation)} variant="outline" />
             <Button title="Home" onPress={() => navigation.navigate('Home')} variant="outline" />
           </View>
 

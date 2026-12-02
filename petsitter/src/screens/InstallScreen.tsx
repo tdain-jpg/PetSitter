@@ -1,5 +1,7 @@
 import { View, Text, Pressable, ScrollView } from 'react-native';
 import { PublicHeader } from '../components/PublicHeader';
+import { Chevron } from '../components/Chevron';
+import { COLORS } from '../constants';
 import { StatusBar } from 'expo-status-bar';
 import { Button, Card, ScreenContainer, Icon, type IconName } from '../components';
 import type { InstallScreenProps } from '../navigation/types';
@@ -50,9 +52,11 @@ export function InstallScreen({ navigation }: InstallScreenProps) {
               onPress={() => navigation.goBack()}
               accessibilityRole="button"
               accessibilityLabel="Go back"
-              className="py-2 mb-2 self-start"
+              className="py-2 mb-2 self-start flex-row items-center"
+              style={{ gap: 6 }}
             >
-              <Text className="text-secondary-600 text-sm">← Back</Text>
+              <Chevron color={COLORS.secondary} size={7} />
+              <Text className="text-secondary-600 text-sm">Back</Text>
             </Pressable>
           )}
 

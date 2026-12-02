@@ -591,6 +591,10 @@ ${more.length ? `<h2>Keep reading</h2><div class="pp-cards">${more.map(card).joi
 }
 
 // Blog index: newest first, then a section per pillar for the in-page links.
+// "Latest" only appears once there are more posts than it shows. Below that it
+// listed every post, and the pillar sections listed every post again, so a
+// two-post blog showed four cards.
+const LATEST = 6;
 const sections = Object.entries(PILLARS)
   .map(([key, label]) => {
     const inPillar = posts.filter((p) => p.pillar === key);
@@ -616,7 +620,7 @@ write(
 <p>${Object.entries(PILLARS)
       .map(([key, label]) => `<a class="pp-pill" href="#${key}">${esc(label)}</a>`)
       .join(' ')}</p>
-${posts.length ? `<h2>Latest</h2><div class="pp-cards">${posts.slice(0, 6).map(card).join('\n')}</div>${sections}` : '<p>The first articles are on their way.</p>'}
+${!posts.length ? '<p>The first articles are on their way.</p>' : posts.length > LATEST ? `<h2>Latest</h2><div class="pp-cards">${posts.slice(0, LATEST).map(card).join('\n')}</div>${sections}` : sections}
 <div class="pp-cta"><h2>One guide for everything your sitter needs</h2><p>Pawstructions is free for pet owners. Upgrade to Plus when you want live check-ins and unlimited cheat sheets.</p>${PRICING_HTML}</div>
 </main>`,
   })

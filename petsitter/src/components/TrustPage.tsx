@@ -6,6 +6,8 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ScreenContainer } from './ScreenContainer';
 import { Button } from './Button';
+import { Chevron } from './Chevron';
+import { COLORS } from '../constants';
 import { PublicHeader } from './PublicHeader';
 
 import { formatDate } from '../lib/dates';
@@ -98,9 +100,11 @@ export function TrustPage({ route, title, intro, lastUpdated, children }: TrustP
               onPress={() => safeGoBack(navigation)}
               accessibilityRole="button"
               accessibilityLabel="Go back"
-              className="py-2 mb-2 self-start"
+              className="py-2 mb-2 self-start flex-row items-center"
+              style={{ gap: 6 }}
             >
-              <Text className="text-secondary-600 text-sm">← Back</Text>
+              <Chevron color={COLORS.secondary} size={7} />
+              <Text className="text-secondary-600 text-sm">Back</Text>
             </Pressable>
           )}
 

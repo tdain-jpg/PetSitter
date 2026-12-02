@@ -74,7 +74,8 @@ export function FAQScreen(_props: FAQScreenProps) {
           export, Home details, and inviting the rest of your household so you all work from the
           same information. All free, with no limit. Free households also get the live sitter
           features for 2 trips each calendar year: a sitter with their own account, the Today
-          checklist, check-ins, photos, visit history, and asking a sitter to take a trip. Every
+          checklist, check-ins, photos, visit history, and asking a sitter to take a trip. A trip is
+          one guide you ask a sitter to take, and switching sitters on it does not count again. Every
           guide also gets one free AI cheat sheet, marked PREVIEW.
         </QA>
         <QA q="Pawstructions Plus: $3 a month or $24 a year, for pet owners.">
