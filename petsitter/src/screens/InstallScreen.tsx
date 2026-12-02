@@ -24,7 +24,7 @@ function PlatformHeading({ icon, title, subtitle }: { icon: IconName; title: str
         <Icon name={icon} size={32} />
       </View>
       <View className="flex-1">
-        <Text accessibilityRole="header" aria-level={2} className="text-lg font-semibold text-brown-800">
+        <Text accessibilityRole="header" aria-level={2} className="text-lg font-bold text-brown-800">
           {title}
         </Text>
         <Text className="text-tan-500 text-sm">{subtitle}</Text>
@@ -41,7 +41,7 @@ export function InstallScreen({ navigation }: InstallScreenProps) {
       <StatusBar style="dark" />
       {/* Opened directly from a link, this page used to have no header and no
           way out. */}
-      <PublicHeader action="start" />
+      <PublicHeader />
       <ScrollView
         className="flex-1"
         contentContainerStyle={{ padding: 16, paddingTop: 20 }}

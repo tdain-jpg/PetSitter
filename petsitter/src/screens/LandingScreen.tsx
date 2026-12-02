@@ -1,14 +1,15 @@
-import { View, Text, ScrollView, Image, Pressable, Linking, Platform, useWindowDimensions } from 'react-native';
+import { View, Text, ScrollView, Image, Pressable, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Button, ScreenContainer } from '../components';
 import { Icon, type IconName } from '../components/Icon';
 import { HandoffCard } from '../components/HandoffCard';
 import { PublicHeader } from '../components/PublicHeader';
+import { PublicFooter } from '../components/PublicFooter';
+import { PricingPlans } from '../components/PricingPlans';
 import { GuidePeek, TodayPeek } from '../components/ProductPeek';
 import { COLORS } from '../constants';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { AuthStackParamList } from '../navigation/types';
-import { PLUS, PRO_PRICE } from '../lib/pricing';
 
 // The cast's hand-off scene: Maya gives Priya the keys while Biscuit waits.
 // Colour-matched to cream-200 so its empty left side reads as page, not photo.
@@ -31,7 +32,7 @@ const OUTCOMES: { icon: IconName; title: string; body: string }[] = [
   {
     icon: 'share-link',
     title: 'Hand it over any way',
-    body: 'Send your sitter a read-only link they can open without an account, or the whole guide as a PDF. Every guide also gets a one-page cheat sheet for the fridge, written by AI from your guide, free with a PREVIEW watermark. Plus removes it.',
+    body: 'Send your sitter a read-only link they can open without an account, or the whole guide as a PDF. Every guide can also become a one-page cheat sheet for the fridge, written by AI from what you entered.',
   },
   {
     icon: 'check',
@@ -40,19 +41,6 @@ const OUTCOMES: { icon: IconName; title: string; body: string }[] = [
   },
 ];
 
-// Public pages every visitor can reach without signing in. They live on the
-// ROOT stack — see RootNavigator — because Stripe's reviewer reads them
-// without an account, and because a footer that demands a login to explain
-// your refund policy is not a footer anyone trusts.
-const FOOTER_LINKS = [
-  { route: 'Blog', label: 'Blog' },
-  { route: 'About', label: 'About Us' },
-  { route: 'FAQ', label: 'Q&A' },
-  { route: 'Privacy', label: 'Privacy' },
-  { route: 'Terms', label: 'Terms' },
-  { route: 'Refund', label: 'Refunds' },
-  { route: 'Install', label: 'Install the app' },
-] as const;
 
 function Outcome({ icon, title, body }: { icon: IconName; title: string; body: string }) {
   return (
@@ -61,7 +49,7 @@ function Outcome({ icon, title, body }: { icon: IconName; title: string; body: s
         <Icon name={icon} size={36} />
       </View>
       <View className="flex-1">
-        <Text accessibilityRole="header" aria-level={2} className="text-xl font-bold text-secondary-600 mb-1">{title}</Text>
+        <Text accessibilityRole="header" aria-level={3} className="text-xl font-bold text-secondary-600 mb-1">{title}</Text>
         <Text className="text-brown-700 text-base leading-6">{body}</Text>
       </View>
     </View>
@@ -69,14 +57,6 @@ function Outcome({ icon, title, body }: { icon: IconName; title: string; body: s
 }
 
 export function LandingScreen({ navigation }: Props) {
-  // The footer targets sit on the ROOT stack, so they are absent from
-  // AuthStackParamList. React Navigation resolves an unhandled route name on
-  // the parent navigator at runtime; the cast only satisfies the child stack's
-  // typing, which cannot see its parent's routes.
-  const openRootScreen = (name: string) => {
-    (navigation as any).navigate(name);
-  };
-
   const navigateToLogin = () => {
     navigation.navigate('Login');
   };
@@ -96,7 +76,7 @@ export function LandingScreen({ navigation }: Props) {
 
       {/* The shared public header (logo, Blog, Q&A, Sign In), the same one
           the trust pages, Install and the blog use. */}
-      <PublicHeader action="signin" />
+      <PublicHeader />
 
       <ScrollView className="flex-1">
         {/* Hero. The headline is the same sentence as the static page's H1
@@ -123,7 +103,7 @@ export function LandingScreen({ navigation }: Props) {
                   anxious phone call.
                 </Text>
                 <View className="w-full" style={{ maxWidth: 360, marginTop: 24 }}>
-                  <Button title="Get Started Free" onPress={navigateToSignUp} variant="secondary" />
+                  <Button title="Start free" onPress={navigateToSignUp} variant="secondary" />
                   <Pressable
                     onPress={() => navigation.navigate('SignUp', { role: 'sitter' })}
                     accessibilityRole="button"
@@ -181,10 +161,6 @@ export function LandingScreen({ navigation }: Props) {
                 <Outcome key={o.title} {...o} />
               ))}
             </View>
-            {/* tan-500 on cream-200 measured about 4:1; brown-700 clears 4.5 */}
-            <Text className="text-brown-700 text-center text-base mt-8">
-              Free for pet owners. Travel more than twice a year? Plus is ${PLUS.month} a month.
-            </Text>
           </ScreenContainer>
         </View>
 
@@ -241,8 +217,8 @@ export function LandingScreen({ navigation }: Props) {
               without either of you sending the "everything ok?" text.
             </Text>
             <Text className="text-tan-600 text-center leading-6">
-              Sitting for families who invite you is always free. To bring in your own clients,
-              Pro starts with a free month, then {PRO_PRICE}. Cancel anytime.
+              Sitting for families who invite you is always free. Bringing in your own clients
+              is part of Pro, and the first month is free.
             </Text>
             {/* This section spoke to sitters and its only button created an
                 OWNER account, which dropped a professional sitter on a
@@ -250,11 +226,24 @@ export function LandingScreen({ navigation }: Props) {
                 with the role preselected. */}
             <View className="w-full max-w-sm self-center mt-5">
               <Button
-                title="Sign Up as a Sitter"
+                title="Sign up as a sitter"
                 onPress={() => navigation.navigate('SignUp', { role: 'sitter' })}
                 variant="secondary"
               />
             </View>
+          </ScreenContainer>
+        </View>
+
+        {/* Price, once. See PricingPlans for why it moved here. */}
+        <View className="px-4 py-12 bg-cream-50 border-y border-cream-300">
+          <ScreenContainer variant="wide">
+            <Text accessibilityRole="header" aria-level={2} className="text-2xl font-bold text-secondary-600 text-center mb-2">
+              What it costs
+            </Text>
+            <Text className="text-brown-700 text-center text-base mb-8">
+              Free for pet owners. Plus is for families who travel often.
+            </Text>
+            <PricingPlans wide={wide} />
           </ScreenContainer>
         </View>
 
@@ -273,7 +262,7 @@ export function LandingScreen({ navigation }: Props) {
             </Text>
             <View className="w-full max-w-sm">
               <Button
-                title="Create Your Free Account"
+                title="Start free"
                 onPress={navigateToSignUp}
                 variant="secondary"
               />
@@ -299,49 +288,7 @@ export function LandingScreen({ navigation }: Props) {
           </ScreenContainer>
         </View>
 
-        {/* Footer */}
-        <View className="px-6 py-6 bg-cream-100">
-          <ScreenContainer variant="content" className="items-center">
-            {/* flex-wrap: five links do not fit on one line on a 375px phone,
-                and a footer that runs off the edge is a footer nobody reads. */}
-            <View className="flex-row flex-wrap items-center justify-center">
-              {FOOTER_LINKS.map((link) => (
-                <Pressable
-                  key={link.route}
-                  onPress={() =>
-                    link.route === 'Blog'
-                      ? Platform.OS === 'web' && typeof window !== 'undefined'
-                        ? window.location.assign('/blog/')
-                        : void Linking.openURL('https://pawstructions.com/blog/').catch(() => {})
-                      : openRootScreen(link.route)
-                  }
-                  accessibilityRole="link"
-                  accessibilityLabel={link.label}
-                  hitSlop={8}
-                  style={{ minHeight: 44 }}
-                  className="px-3 justify-center"
-                >
-                  <Text className="text-primary-600 text-sm font-semibold">{link.label}</Text>
-                </Pressable>
-              ))}
-              {/* A person reads this inbox; it forwards to the founder. */}
-              <Pressable
-                onPress={() => Linking.openURL('mailto:support@pawstructions.com?subject=Pawstructions').catch(() => {})}
-                accessibilityRole="link"
-                accessibilityLabel="Contact us at support@pawstructions.com"
-                hitSlop={8}
-                style={{ minHeight: 44 }}
-                className="px-3 justify-center"
-              >
-                <Text className="text-primary-600 text-sm font-semibold">Contact us</Text>
-              </Pressable>
-            </View>
-            <Text className="text-brown-600 text-sm mt-2">© 2026 Pawstructions</Text>
-            <Text className="text-brown-600 text-xs mt-1">
-              Made with love for pets, their people, and the sitters who care for them
-            </Text>
-          </ScreenContainer>
-        </View>
+        <PublicFooter current="Home" />
       </ScrollView>
     </View>
   );

@@ -217,7 +217,7 @@ const PRICING_HTML = `
       <li>Unlimited trips with live check-ins, photos and the Today checklist</li>
       <li>Unlimited AI cheat sheets for the fridge, no watermark</li>
     </ul>
-    <a class="btn btn-primary" href="${SIGN_UP}">Start free, upgrade any time</a>
+    <a class="btn btn-primary" href="${SIGN_UP}">Start free</a>
   </div>
   <div class="plan">
     <h3>Pro, for sitters</h3>
@@ -248,14 +248,15 @@ const CSS = `
 .pp h2{font-size:26px;margin:1.6em 0 .5em}
 .pp h3{font-size:20px;margin:1.3em 0 .4em}
 .pp-wrap{max-width:760px;margin:0 auto;padding:0 20px}
-.pp-wide{max-width:1040px;margin:0 auto;padding:0 20px}
+.pp-wide{max-width:1100px;margin:0 auto;padding:0 20px}
 .pp-head{background:var(--paper);border-bottom:1px solid var(--line)}
 .pp-head .pp-wide{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
 .pp-logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:Nunito,sans-serif;font-weight:800;font-size:24px}
 .pp-logo .a{color:var(--navy)}.pp-logo .b{color:var(--teal-light)}
 .pp-nav{display:flex;align-items:center;gap:18px;font-weight:600}
 .pp-nav a{text-decoration:none;color:var(--navy)}
-.btn{display:inline-block;padding:11px 20px;border-radius:8px;border:2px solid var(--navy);color:var(--navy)!important;text-decoration:none;font-weight:600;font-size:16px;text-align:center;white-space:nowrap}
+.btn{display:inline-block;padding:11px 20px;border-radius:8px;border:2px solid var(--navy);color:var(--navy)!important;text-decoration:none;font-weight:600;font-size:16px;text-align:center}
+.pp-head .btn{white-space:nowrap}
 .btn-primary{background:var(--navy);color:#fff!important}
 .pp-meta{color:var(--muted);font-size:15px}
 .pp-pill{display:inline-block;background:var(--cream-deep);color:var(--navy);border-radius:999px;padding:2px 12px;font-size:14px;font-weight:600;text-decoration:none}
@@ -265,7 +266,7 @@ const CSS = `
 .pp-article li{margin:.3em 0}
 .pp-article>p,.pp-article>ul,.pp-article>ol,.pp-article>blockquote,.pp-article>h2,.pp-article>h3{max-width:68ch}
 .pp-cta{border-top:1px solid var(--line);padding:32px 0 0;margin:48px 0}
-.pp-cta>p{margin-top:0}
+.pp-cta>p{margin-top:0;max-width:65ch}
 .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:20px}
 .plan{background:var(--cream);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column}
 .plan h3{margin:0 0 4px}
@@ -282,7 +283,11 @@ const CSS = `
 .pp-foot{border-top:1px solid var(--line);margin-top:56px;padding:28px 0 40px;font-size:15px;color:var(--muted)}
 .pp-foot a{color:var(--muted);margin-right:16px;display:inline-block;margin-bottom:6px}
 .pp-foot p{overflow-wrap:anywhere}
-@media (max-width:560px){.pp{font-size:17px}.pp-nav{gap:12px}.pp-nav .hide-sm{display:none}.pp-head .btn{padding:8px 14px;font-size:15px}.pp-logo{font-size:21px}}
+@media (max-width:600px){.pp-nav .hide-qa{display:none}}
+@media (max-width:560px){.pp{font-size:17px}.pp-nav{gap:12px}.pp-head .btn{padding:8px 14px;font-size:15px}.pp-logo{font-size:21px}}
+@media (max-width:480px){.pp-nav .hide-blog{display:none}}
+@media (max-width:420px){.pp-nav{gap:10px}.pp-head .btn{padding:8px 12px}.pp-logo{font-size:18px;gap:8px}}
+.pp-nav a{white-space:nowrap}
 `;
 
 const LOGO_SVG =
@@ -291,12 +296,12 @@ const LOGO_SVG =
 const HEADER = `
 <header class="pp-head"><div class="pp-wide">
   <a class="pp-logo" href="/">${LOGO_SVG}<span><span class="a">Paw</span><span class="b">structions</span></span></a>
-  <nav class="pp-nav"><a href="/blog/">Blog</a><a class="hide-sm" href="/faq">Q&amp;A</a><a class="btn btn-primary" href="${SIGN_UP}">Start free</a></nav>
+  <nav class="pp-nav"><a class="hide-blog" href="/blog/">Blog</a><a class="hide-qa" href="/faq">Q&amp;A</a><a href="${SITE_URL}/Auth/Login">Sign in</a><a class="btn btn-primary" href="${SIGN_UP}">Start free</a></nav>
 </div></header>`;
 
 const FOOTER = `
 <footer class="pp-foot"><div class="pp-wide">
-  <p><a href="/">Home</a><a href="/blog/">Blog</a><a href="/about">About Us</a><a href="/faq">Q&amp;A</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a></p>
+  <p><a href="/">Home</a><a href="/blog/">Blog</a><a href="/about">About Us</a><a href="/faq">Q&amp;A</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a><a href="/install">Install the app</a></p>
   <p>Pawstructions: everything anyone needs to know to care for your pet while you're away. Questions: <a href="mailto:support@pawstructions.com">support@pawstructions.com</a></p>
 </div></footer>`;
 
@@ -603,6 +608,14 @@ ${more.length ? `<h2>Keep reading</h2><div class="pp-cards">${more.map(card).joi
   );
 }
 
+// Jump links to the pillar sections, only for pillars that have posts (the
+// others pointed at sections that are not on the page), and only once there
+// are two or more: a single pill jumps to the section right below it.
+const pillarPills = () => {
+  const live = Object.entries(PILLARS).filter(([key]) => posts.some((p) => p.pillar === key));
+  return live.length < 2 ? '' : `<p>${live.map(([key, label]) => `<a class="pp-pill" href="#${key}">${esc(label)}</a>`).join(' ')}</p>`;
+};
+
 // Blog index: newest first, then a section per pillar for the in-page links.
 // "Latest" only appears once there are more posts than it shows. Below that it
 // listed every post, and the pillar sections listed every post again, so a
@@ -630,9 +643,7 @@ write(
     body: `<main class="pp-wide">
 <h1 style="margin-top:32px">Travel with pets, or leave them in good hands</h1>
 <p class="pp-meta" style="max-width:700px">Planning the trip, briefing the sitter, finding pet-friendly places to stay, and fixing what goes wrong while you're away.</p>
-<p>${Object.entries(PILLARS)
-      .map(([key, label]) => `<a class="pp-pill" href="#${key}">${esc(label)}</a>`)
-      .join(' ')}</p>
+${pillarPills()}
 ${!posts.length ? '<p>The first articles are on their way.</p>' : posts.length > LATEST ? `<h2>Latest</h2><div class="pp-cards">${posts.slice(0, LATEST).map(card).join('\n')}</div>${sections}` : sections}
 <div class="pp-cta"><h2>One guide for everything your sitter needs</h2><p>${OWNER_PITCH}</p>${PRICING_HTML}</div>
 </main>`,

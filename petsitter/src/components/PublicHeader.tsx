@@ -21,13 +21,18 @@ const wordmark = require('../../assets/wordmark.png');
  * reason TrustPage is: the barrel re-exports useData consumers, and
  * DataContext imports from this folder.
  */
-export function PublicHeader({ action }: { action: 'signin' | 'start' }) {
+export function PublicHeader() {
   const navigation = useNavigation<any>();
   const { isAuthenticated } = useAuth();
   const { width } = useWindowDimensions();
-  // Logo + Blog + Q&A + a button does not fit a 375px phone; Q&A gives way
-  // first (it is also in every footer).
-  const showQA = width >= 480;
+  // Every page offers the same two doors, Sign in and Start free. The home
+  // page used to show only Sign in and the other pages only Start free, so
+  // the header changed under you as you moved around, and a phone visitor
+  // who scrolled past the hero had no sign-up in reach.
+  // Logo + both actions fill a 375px phone, so the links give way first
+  // (both are in every footer): Blog from 480px, Q&A from 600px.
+  const showBlog = width >= 480;
+  const showQA = width >= 600;
 
   const goHome = () => navigation.navigate(isAuthenticated ? 'Main' : 'Auth');
   const openBlog = () => {
@@ -54,24 +59,23 @@ export function PublicHeader({ action }: { action: 'signin' | 'start' }) {
         </Pressable>
 
         <View className="flex-row items-center" style={{ gap: 4 }}>
-          <NavLink label="Blog" onPress={openBlog} />
+          {showBlog ? <NavLink label="Blog" onPress={openBlog} /> : null}
           {showQA ? <NavLink label="Q&A" onPress={() => navigation.navigate('FAQ')} /> : null}
-          {action === 'signin' ? (
+          {!isAuthenticated ? (
             <Pressable
-              onPress={() => navigation.navigate('Login')}
+              onPress={() => navigation.navigate('Auth', { screen: 'Login' })}
               accessibilityRole="button"
               // Returning users and the QA scripts both find this by name.
               accessibilityLabel="Sign in to existing account"
               style={{ minHeight: 44 }}
-              className="px-3 justify-center"
+              className="px-2 justify-center"
             >
-              <Text className="text-base font-semibold text-secondary-600">Sign In</Text>
+              <Text className="text-base font-semibold text-secondary-600">Sign in</Text>
             </Pressable>
-          ) : (
-            <View style={{ marginLeft: 4 }}>
-              <Button title={isAuthenticated ? 'Open the app' : 'Start free'} onPress={startFree} variant="secondary" />
-            </View>
-          )}
+          ) : null}
+          <View style={{ marginLeft: 4 }}>
+            <Button title={isAuthenticated ? 'Open the app' : 'Start free'} onPress={startFree} variant="secondary" />
+          </View>
         </View>
       </ScreenContainer>
     </View>
