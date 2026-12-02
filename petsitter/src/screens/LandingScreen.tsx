@@ -4,6 +4,7 @@ import { Button, ScreenContainer } from '../components';
 import { Icon, type IconName } from '../components/Icon';
 import { HandoffCard } from '../components/HandoffCard';
 import { PublicHeader } from '../components/PublicHeader';
+import { GuidePeek, TodayPeek } from '../components/ProductPeek';
 import { COLORS } from '../constants';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { AuthStackParamList } from '../navigation/types';
@@ -186,53 +187,33 @@ export function LandingScreen({ navigation }: Props) {
           </ScreenContainer>
         </View>
 
-        {/* How It Works */}
-        <View className="px-6 py-10 bg-cream-50 border-y border-cream-300">
-          <ScreenContainer variant="content">
-          <Text accessibilityRole="header" aria-level={2} className="text-2xl font-bold text-secondary-600 text-center mb-6">
-            How it works
-          </Text>
-
-          <View className="gap-6">
-            <View className="flex-row items-start">
-              <View
-                style={{ backgroundColor: COLORS.primary }}
-                className="w-10 h-10 rounded-full items-center justify-center mr-4"
-              >
-                <Text className="text-white font-bold">1</Text>
+        {/* What it looks like, instead of a numbered 1-2-3. The sitter
+            spends more hours in Pawstructions than the owner does, and this
+            page never showed their side. Two previews built from the app's
+            own parts: the guide a sitter opens from a link, and their Today
+            list across every client. */}
+        <View className="px-4 py-12 bg-cream-50 border-y border-cream-300">
+          <ScreenContainer variant="wide">
+            <Text accessibilityRole="header" aria-level={2} className="text-2xl font-bold text-secondary-600 text-center mb-2">
+              What your sitter sees
+            </Text>
+            <Text className="text-brown-700 text-center text-base mb-8" style={{ maxWidth: 560, alignSelf: 'center' }}>
+              You write it once. They open a link, with no account and no app store, and everything is in the order they need it.
+            </Text>
+            <View style={wide ? { flexDirection: 'row', gap: 28, alignItems: 'flex-start' } : { gap: 28 }}>
+              <View style={wide ? { flex: 1 } : undefined}>
+                <GuidePeek />
+                <Text className="text-brown-700 text-center mt-3">
+                  <Text className="font-semibold">The guide you share.</Text> Meds first, one tap to call you or the vet, codes hidden until tapped.
+                </Text>
               </View>
-              <View className="flex-1">
-                <Text className="text-lg font-semibold text-brown-800">Add Your Pets</Text>
-                <Text className="text-tan-600">Enter pet profiles with feeding schedules, medications, and care details.</Text>
-              </View>
-            </View>
-
-            <View className="flex-row items-start">
-              <View
-                style={{ backgroundColor: COLORS.primary }}
-                className="w-10 h-10 rounded-full items-center justify-center mr-4"
-              >
-                <Text className="text-white font-bold">2</Text>
-              </View>
-              <View className="flex-1">
-                <Text className="text-lg font-semibold text-brown-800">Create a Guide</Text>
-                <Text className="text-tan-600">Add home info, emergency contacts, and trip details to your guide.</Text>
+              <View style={wide ? { flex: 1 } : undefined}>
+                <TodayPeek />
+                <Text className="text-brown-700 text-center mt-3">
+                  <Text className="font-semibold">Their Today list.</Text> Every client in one place, and you can see what is done.
+                </Text>
               </View>
             </View>
-
-            <View className="flex-row items-start">
-              <View
-                style={{ backgroundColor: COLORS.primary }}
-                className="w-10 h-10 rounded-full items-center justify-center mr-4"
-              >
-                <Text className="text-white font-bold">3</Text>
-              </View>
-              <View className="flex-1">
-                <Text className="text-lg font-semibold text-brown-800">Share with Your Sitter</Text>
-                <Text className="text-tan-600">Send a link, a PDF or a printed cheat sheet. They get everything they need, even offline.</Text>
-              </View>
-            </View>
-          </View>
           </ScreenContainer>
         </View>
 
