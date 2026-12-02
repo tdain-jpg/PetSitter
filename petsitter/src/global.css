@@ -4,11 +4,15 @@
 
 /* Brand type on the web app (fonts requested by src/lib/webFonts.ts).
    react-native-web gives every Text a one-class system-font rule; these
-   selectors outrank it without !important. Icons are images, so no icon font
+   selectors outrank it without !important. Headings are listed too: a Text
+   with accessibilityRole="header" renders as h1-h6 on web, and without them a
+   heading that is not bold (Q&A questions, Install's platform names) fell
+   back to the browser's default font. Icons are images, so no icon font
    is caught by the blanket rule. Bold and heavier text is the heading voice
    and gets Nunito; semibold and regular stay in Source Sans. */
 #root div,
 #root span,
+#root h1, #root h2, #root h3, #root h4, #root h5, #root h6,
 #root input,
 #root textarea,
 #root button {

@@ -1,5 +1,5 @@
 import { View, Text } from 'react-native';
-import { TrustPage, TrustSection, TrustText, TrustBullet } from '../components/TrustPage';
+import { TrustPage, TrustSection, TrustText, TrustBullet, PROSE } from '../components/TrustPage';
 import type { FAQScreenProps } from '../navigation/types';
 import { FREE_TRIPS, PLUS_PRICE, PRO_PRICE, PRO } from '../lib/pricing';
 
@@ -15,11 +15,13 @@ import { FREE_TRIPS, PLUS_PRICE, PRO_PRICE, PRO } from '../lib/pricing';
  */
 function QA({ q, children }: { q: string; children: React.ReactNode }) {
   return (
-    <View className="mb-4">
+    <View className="mb-5" style={PROSE}>
       {/* Level 3 under the section headings, so a screen reader can jump
-          question to question the way a sighted reader scans. */}
-      <Text accessibilityRole="header" aria-level={3} className="text-brown-800 font-semibold leading-6 mb-1">{q}</Text>
-      <Text className="text-brown-700 leading-6">{children}</Text>
+          question to question the way a sighted reader scans. Bold and a
+          size up from the answer, in the heading face: questions are what
+          a reader scans for, and at body size they disappeared. */}
+      <Text accessibilityRole="header" aria-level={3} className="text-lg text-secondary-600 font-bold leading-6 mb-1">{q}</Text>
+      <Text className="text-brown-700 text-base leading-7">{children}</Text>
     </View>
   );
 }
