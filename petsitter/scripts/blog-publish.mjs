@@ -211,6 +211,40 @@ const LABELS = {
 
 // ---------------------------------------------------------------------------
 
+// The illustrated images the art job on Tim's Mac made for this draft
+// (scripts/art/blog_art.py), as { 'banner.jpg': url, 'post1.jpg': url, ... }.
+// Each one replaces the matching text card; anything missing keeps the text
+// card, so a draft whose art never arrived still publishes.
+async function fetchArt(art, dir) {
+  const files = {};
+  for (const [name, url] of Object.entries(art || {})) {
+    if (!/^[a-z0-9-]+\.jpg$/.test(name)) continue;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const file = path.join(dir, name);
+      fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()));
+      if (fs.statSync(file).size > 20000) files[name.replace(/\.jpg$/, '')] = file;
+    } catch (err) {
+      console.warn(`art ${name} not used: ${err.message || err}`);
+    }
+  }
+  return files;
+}
+
+function localArt(dir) {
+  const files = {};
+  if (!dir) return files;
+  for (const name of fs.readdirSync(dir)) if (name.endsWith('.jpg')) files[name.replace(/\.jpg$/, '')] = path.join(dir, name);
+  return files;
+}
+
+// Text cards for every post, swapped for the illustrated version where one
+// exists (same names: post1, post2-image1 ...).
+function withArt(images, art) {
+  return images.map((file) => art[path.basename(file, '.png')] || file);
+}
+
 function renderSocial(draft, dir) {
   const images = [];
   draft.social.forEach((post, i) => {
@@ -234,13 +268,17 @@ async function main() {
   if (DRY_RUN) {
     const draft = JSON.parse(fs.readFileSync(DRY_RUN, 'utf8'));
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'paws-preview-'));
-    render(bannerHtml(draft), 1200, 630, path.join(dir, 'banner.png'));
-    const images = renderSocial(draft, dir);
-    console.log(`Preview rendered to ${dir} (banner + ${images.length} Facebook image(s))`);
+    // ART_DIR=<folder of finished .jpg files> previews the swap-in too.
+    const art = localArt(process.env.ART_DIR);
+    if (art.banner) fs.copyFileSync(art.banner, path.join(dir, 'banner.jpg'));
+    else render(bannerHtml(draft), 1200, 630, path.join(dir, 'banner.png'));
+    const images = withArt(renderSocial(draft, dir), art);
+    console.log(`Preview rendered to ${dir} (banner + ${images.length} Facebook image(s)):`);
+    for (const file of images) console.log(`  ${file}`);
     return;
   }
 
-  const { draft } = await call({ action: 'next' });
+  const { draft, art: artLinks } = await call({ action: 'next' });
   if (!draft) {
     console.log('Nothing approved to publish.');
     return;
@@ -253,11 +291,16 @@ async function main() {
 
   // The publish date is today in Minnesota, not UTC.
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date());
-  const imageRel = `/blog/images/${slug}.png`;
+  const artDir = fs.mkdtempSync(path.join(os.tmpdir(), 'paws-art-'));
+  const art = await fetchArt(artLinks, artDir);
+  console.log(`Illustrated images from the art job: ${Object.keys(art).length}`);
 
-  const bannerFile = path.join(ROOT, 'public', 'blog', 'images', `${slug}.png`);
+  const ext = art.banner ? 'jpg' : 'png';
+  const imageRel = `/blog/images/${slug}.${ext}`;
+  const bannerFile = path.join(ROOT, 'public', 'blog', 'images', `${slug}.${ext}`);
   fs.mkdirSync(path.dirname(bannerFile), { recursive: true });
-  render(bannerHtml(draft), 1200, 630, bannerFile);
+  if (art.banner) fs.copyFileSync(art.banner, bannerFile);
+  else render(bannerHtml(draft), 1200, 630, bannerFile);
 
   const markdown = `---
 title: ${fm(draft.title)}
@@ -275,7 +318,7 @@ ${draft.body.trim()}
   fs.writeFileSync(mdPath, markdown);
 
   const socialDir = fs.mkdtempSync(path.join(os.tmpdir(), 'paws-social-'));
-  const images = renderSocial(draft, socialDir);
+  const images = withArt(renderSocial(draft, socialDir), art);
 
   const git = (...args) => execFileSync('git', args, { cwd: ROOT, stdio: 'inherit' });
   git('add', mdPath, bannerFile);

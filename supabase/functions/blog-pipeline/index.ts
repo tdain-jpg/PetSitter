@@ -15,7 +15,15 @@
 // review page with the per-draft token in the approval email.
 //
 // Secrets: CRON_SECRET, ANTHROPIC_API_KEY, BREVO_API_KEY (all already set for
-// other functions) and BLOG_APPROVER_EMAIL, the inbox that approves drafts.
+// other functions), BLOG_APPROVER_EMAIL, the inbox that approves drafts, and
+// BLOG_ART_SECRET, which only the art job holds.
+//
+// Art: each draft describes one illustrated scene per image, using the fixed
+// cast below. The art job on Tim's Mac (ComfyUI) draws them, lays out the
+// banner and Facebook images, and uploads them to the private blog-art bucket,
+// writing manifest.json last. The publish run uses those finished images when
+// the manifest is there and falls back to plain text cards when it is not, so
+// a Mac that was off never stops an article.
 //
 // Contract (POST, JSON body { action, ... }):
 //   with header 'x-cron-secret: <CRON_SECRET>':
@@ -24,6 +32,10 @@
 //     next       -> the oldest approved draft, for the publish run (or null)
 //     published  -> { id, url, images: [{ name, base64 }] } mark it published
 //                   and email the Facebook pack with the images attached
+//   with header 'x-art-secret: <BLOG_ART_SECRET>' (the art job on Tim's Mac,
+//   petsitter/scripts/art/blog_art.py):
+//     art-queue  -> drafts (pending or approved) with no finished art yet
+//     art-upload -> { id, name, base64 } store one image in blog-art/<id>/
 //   with the draft's token (no cron secret; called by /blog-review):
 //     review     -> { id, token } -> { title, status }
 //     decide     -> { id, token, decision: 'approve' | 'reject' }
@@ -49,6 +61,32 @@ const PILLAR_NAMES: Record<string, string> = {
   leave: 'Leaving them home',
   take: 'Taking them along',
   fix: 'Problems and fixes',
+};
+
+// The illustrated cast (petsitter/brand/characters/<name>.png are their
+// reference drawings). Scenes may only use these, so every picture shows
+// people and pets readers have seen before.
+const CAST: Record<string, string> = {
+  maya: 'Maya, a pet owner in her thirties, mum of June',
+  sam: 'Sam, a pet owner in his thirties, dad of June',
+  june: 'June, their eight-year-old daughter',
+  walt: 'Walt, a retired neighbor and owner of Moose',
+  priya: 'Priya, a professional pet sitter in her twenties',
+  biscuit: 'Biscuit, the family dog, a scruffy golden mixed breed',
+  pepper: 'Pepper, the family cat, a gray tabby',
+  moose: "Moose, Walt's old beagle",
+};
+const CAST_NAMES = Object.keys(CAST);
+const ART_BUCKET = 'blog-art';
+
+const SCENE = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['scene', 'cast'],
+  properties: {
+    scene: { type: 'string' },
+    cast: { type: 'array', items: { type: 'string', enum: CAST_NAMES } },
+  },
 };
 
 const NO_REPEAT_DAYS = 90;
@@ -349,15 +387,15 @@ const DRAFT_SCHEMA = {
     banner: {
       type: 'object',
       additionalProperties: false,
-      required: ['headline', 'subline'],
-      properties: { headline: { type: 'string' }, subline: { type: 'string' } },
+      required: ['headline', 'subline', 'art'],
+      properties: { headline: { type: 'string' }, subline: { type: 'string' }, art: SCENE },
     },
     social: {
       type: 'array',
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['format', 'headline', 'lines', 'caption', 'first_comment', 'day'],
+        required: ['format', 'headline', 'lines', 'caption', 'first_comment', 'day', 'art'],
         properties: {
           format: { type: 'string', enum: ['checklist', 'steps', 'problem_fix', 'myth', 'question', 'promo'] },
           headline: { type: 'string' },
@@ -365,6 +403,8 @@ const DRAFT_SCHEMA = {
           caption: { type: 'string' },
           first_comment: { type: 'string' },
           day: { type: 'integer' },
+          art: SCENE,
+          spot: SCENE,
         },
       },
     },
@@ -377,8 +417,22 @@ interface Draft {
   slug: string;
   tags: string[];
   body: string;
-  banner: { headline: string; subline: string };
-  social: Array<{ format: string; headline: string; lines: string[]; caption: string; first_comment: string; day: number }>;
+  banner: { headline: string; subline: string; art?: Scene };
+  social: Array<{
+    format: string;
+    headline: string;
+    lines: string[];
+    caption: string;
+    first_comment: string;
+    day: number;
+    art?: Scene;
+    spot?: Scene;
+  }>;
+}
+
+interface Scene {
+  scene: string;
+  cast: string[];
 }
 
 async function pickTopic(db: SupabaseClient) {
@@ -414,6 +468,17 @@ function validate(draft: Draft): string[] {
   if (echo) problems.push(`contains "${echo}"`);
   if (!draft.title.trim() || !draft.description.trim()) problems.push('missing title or description');
   if (draft.social.length < 3) problems.push(`only ${draft.social.length} social posts`);
+  // Art is optional (publishing falls back to text cards), so a bad scene is
+  // dropped rather than failing the draft.
+  const clean = (art?: Scene) =>
+    art && art.scene?.trim() && art.cast?.length && art.cast.length <= 2 && art.cast.every((c) => CAST_NAMES.includes(c))
+      ? { scene: art.scene.trim(), cast: art.cast }
+      : undefined;
+  draft.banner.art = clean(draft.banner.art);
+  for (const post of draft.social) {
+    post.art = clean(post.art);
+    post.spot = post.format === 'steps' ? clean(post.spot) : undefined;
+  }
   return problems;
 }
 
@@ -461,6 +526,10 @@ Also return:
   2. format "steps", day 2: a 4 to 5 image story. headline is the hook on image one; each line is one step shown on its own image.
   3. format "problem_fix" or "myth", day 4: one real problem and its fix, or one common myth corrected.
   4. format "question", day 6: one open question that invites owners to share their own experience, with a short headline for the image.
+- art: every banner and every social post gets one illustration, described as art.scene and drawn with only these recurring characters, listed by id in art.cast (one or two per picture, never anyone else):
+${Object.entries(CAST).map(([id, who]) => `  ${id}: ${who}`).join('\n')}
+  The steps post also gets spot: a small, simple picture of one pet with one object that fits the topic, on a plain background, for the step images.
+  Write each scene as one or two plain sentences for an illustrator: the place, what each character is doing, the mood. Name characters by their first name. A scene illustrates the moment the image is about, never a trip, event or incident presented as something that happened to Tim. No writing, signs, screens with text, logos or flags in the picture. Banner: the characters on the right two thirds with open sky or wall on the left, where the headline sits. Checklist and problem_fix or myth: a wide scene. Question: the characters in the lower two thirds.
   For every post: caption under 90 words that opens with a real situation, gives two or three useful lines, and ends with an open question; end the caption with "Full guide in the first comment." except on the question post. first_comment is the comment text that will carry the link; write {{URL}} where the link goes. Lines on images are under 8 words each. One emoji at most per caption, and no hashtags. Never use engagement bait such as "comment YES", "tag a friend" or "like if". Captions are in Tim's voice too.
 
 Tim's voice:
@@ -514,6 +583,51 @@ async function draft(db: SupabaseClient, anthropic: Anthropic, mail: Mailer) {
   const waiting = await countWaiting(db);
   await sendApprovalEmail(mail, row.id, token, { ...result, slug, pillar: topic.pillar }, waiting);
   return { id: row.id, slug, words: wordCount(result.body), waiting };
+}
+
+// ----------------------------------------------------------------------------
+// Art
+
+async function artFiles(db: SupabaseClient, id: string, folder = ''): Promise<string[]> {
+  const { data } = await db.storage.from(ART_BUCKET).list(folder ? `${id}/${folder}` : id, { limit: 100 });
+  return (data ?? []).filter((f) => f.id).map((f) => (folder ? `${folder}/${f.name}` : f.name));
+}
+
+// Drafts still waiting for art: pending or approved, with scenes, and no
+// manifest yet. `only` asks for one draft by id whatever its state (testing).
+async function artQueue(db: SupabaseClient, only: unknown) {
+  let query = db.from('blog_drafts').select('id, pillar, status, banner, social').order('created_at', { ascending: true });
+  query = typeof only === 'string' && /^[0-9a-f-]{36}$/.test(only) ? query.eq('id', only) : query.in('status', ['pending', 'approved']);
+  const { data } = await query.limit(10);
+  const out = [];
+  for (const row of data ?? []) {
+    if (!(row.banner as Draft['banner'])?.art) continue;
+    const have = await artFiles(db, row.id);
+    if (have.includes('manifest.json')) continue;
+    out.push({ ...row, pillar_name: PILLAR_NAMES[row.pillar], raw: await artFiles(db, row.id, 'raw') });
+  }
+  return out;
+}
+
+// The finished images for the publish run, as short-lived download links,
+// keyed by file name (banner.jpg, post1.jpg, post2-image3.jpg ...). Null when
+// the art job has not finished this draft.
+async function finishedArt(db: SupabaseClient, id: string): Promise<Record<string, string> | null> {
+  const top = await artFiles(db, id);
+  if (!top.includes('manifest.json')) return null;
+  const files = await artFiles(db, id, 'final');
+  if (!files.length) return null;
+  const { data } = await db.storage.from(ART_BUCKET).createSignedUrls(files.map((f) => `${id}/${f}`), 3600);
+  const out: Record<string, string> = {};
+  for (const item of data ?? []) {
+    if (item.signedUrl && item.path) out[item.path.split('/').pop()!] = item.signedUrl;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+async function clearArt(db: SupabaseClient, id: string) {
+  const files = [...(await artFiles(db, id)), ...(await artFiles(db, id, 'raw')), ...(await artFiles(db, id, 'final'))];
+  if (files.length) await db.storage.from(ART_BUCKET).remove(files.map((f) => `${id}/${f}`));
 }
 
 // ----------------------------------------------------------------------------
@@ -649,6 +763,33 @@ Deno.serve(async (req) => {
     return json(200, { status: decision, title: row.title });
   }
 
+  // The art job on Tim's Mac. Its own secret, so the Mac never holds the
+  // schedule's CRON_SECRET, and it can only read drafts and add images.
+  if (action === 'art-queue' || action === 'art-upload') {
+    const artSecret = Deno.env.get('BLOG_ART_SECRET');
+    if (!artSecret || !timingSafeEqual(req.headers.get('x-art-secret') ?? '', artSecret)) {
+      return json(401, { error: 'unauthorized' });
+    }
+    try {
+      if (action === 'art-queue') return json(200, { drafts: await artQueue(db, body.id) });
+      const id = String(body.id ?? '');
+      const name = String(body.name ?? '');
+      if (!/^[0-9a-f-]{36}$/.test(id) || !/^(raw|final)\/[a-z0-9-]+\.(jpg|png)$|^manifest\.json$/.test(name)) {
+        return json(400, { error: 'bad_name' });
+      }
+      const bytes = Uint8Array.from(atob(String(body.base64 ?? '')), (c) => c.charCodeAt(0));
+      if (!bytes.length || bytes.length > 4_000_000) return json(400, { error: 'bad_size' });
+      const type = name.endsWith('.json') ? 'application/json' : name.endsWith('.png') ? 'image/png' : 'image/jpeg';
+      const { error } = await db.storage.from(ART_BUCKET).upload(`${id}/${name}`, bytes, { contentType: type, upsert: true });
+      if (error) throw new Error(`upload ${name}: ${error.message}`);
+      return json(200, { ok: true });
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
+      console.error(`blog-pipeline ${action} failed: ${detail.slice(0, 500)}`);
+      return json(500, { error: 'failed', detail: detail.slice(0, 300) });
+    }
+  }
+
   // Everything else is the schedule.
   if (!timingSafeEqual(req.headers.get('x-cron-secret') ?? '', cronSecret)) return json(401, { error: 'unauthorized' });
   const anthropic = new Anthropic({ apiKey: anthropicKey });
@@ -712,6 +853,8 @@ Deno.serve(async (req) => {
         })
         .eq('id', row.id);
       if (error) throw new Error(`saving the redraft failed: ${error.message}`);
+      // The old pictures belong to the old text; the art job draws new ones.
+      await clearArt(db, row.id);
       const waiting = await countWaiting(db);
       await sendApprovalEmail(mail, row.id, token, { ...result, slug, pillar: topic.pillar }, waiting);
       return json(200, { id: row.id, slug, words: wordCount(result.body), flags: voiceFlags(result) });
@@ -725,7 +868,7 @@ Deno.serve(async (req) => {
         .order('decided_at', { ascending: true })
         .limit(1)
         .maybeSingle();
-      return json(200, { draft: data ?? null });
+      return json(200, { draft: data ?? null, art: data ? await finishedArt(db, data.id) : null });
     }
 
     if (action === 'published') {
