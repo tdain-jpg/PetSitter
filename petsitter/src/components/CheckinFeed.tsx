@@ -10,15 +10,14 @@ import { Checkin } from '../types';
 import { personNameFromEmail } from '../utils';
 import { COLORS } from '../constants';
 import { DURATION, EASE_OUT, NATIVE_DRIVER, useReducedMotion } from '../lib/motion';
+import { useLiveRows } from '../lib/useLiveRows';
 
 /**
- * How often an open feed looks for new check-ins. Updates arrive while the
- * owner is watching instead of only after a reload. Polling rather than a
- * realtime subscription: realtime needs the table added to Supabase's
- * publication (a database change), and a note about a walk does not need
- * to land within the second.
+ * New check-ins arrive live over Supabase Realtime (useLiveRows, migration
+ * 0053). The poll stays as a slow safety net for a dropped socket, a phone
+ * that slept, or a network that blocks websockets.
  */
-const POLL_MS = 30_000;
+const POLL_MS = 120_000;
 
 interface CheckinFeedProps {
   householdId: string;
@@ -72,6 +71,14 @@ export function CheckinFeed({ householdId, canPost = true }: CheckinFeedProps) {
     seen.current = null;
     void loadCheckins();
   }, [loadCheckins]);
+
+  useLiveRows({
+    table: 'sitter_checkins',
+    column: 'household_id',
+    value: householdId,
+    onChange: () => void loadCheckins(true),
+    isKnownId: (id) => seen.current?.has(id) ?? false,
+  });
 
   // Poll while the feed is open and the app is in front. A hidden tab or a
   // backgrounded phone asks nothing of the server.

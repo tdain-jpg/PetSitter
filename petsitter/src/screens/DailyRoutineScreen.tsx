@@ -26,6 +26,7 @@ import { TIME_BLOCKS, buildGeneratedTasks, sortRoutineTasks, formatTaskTime, gen
 import type { Guide, Pet, RoutineTask, TaskCompletion, TimeBlock, TaskCategory } from '../types';
 import { friendlyError } from '../lib/errors';
 import { dataService } from '../services';
+import { useLiveRows } from '../lib/useLiveRows';
 
 type Props = NativeStackScreenProps<MainStackParamList, 'DailyRoutine'>;
 
@@ -118,6 +119,16 @@ export function DailyRoutineScreen({ navigation, route }: Props) {
     const data = await getTaskCompletions(guideId, selectedDate);
     setCompletions(data);
   };
+
+  // Live: when the sitter ticks or unticks a task, the owner's checklist
+  // changes while they watch, instead of only after they reopen the screen.
+  useLiveRows({
+    table: 'task_completions',
+    column: 'guide_id',
+    value: guide ? guideId : null,
+    onChange: () => void loadCompletions().catch(() => {}),
+    isKnownId: (id) => completions.some((c) => c.id === id),
+  });
 
   // Generate tasks from pet schedules.
   // Derivation lives in lib/routineTasks so the cross-client Today view builds
