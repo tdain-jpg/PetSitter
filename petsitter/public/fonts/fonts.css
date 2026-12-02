@@ -1,0 +1,17 @@
+/*
+ * The brand faces, served from pawstructions.com itself instead of Google
+ * Fonts: no third-party request on every page view, one fewer connection
+ * before text renders, and the service worker can cache them for offline.
+ *
+ * Latin subset only (about 16KB each), from the @fontsource npm packages,
+ * SIL Open Font License (OFL-*.txt beside these files). Characters outside
+ * the subset fall back to the system font.
+ *
+ * build-site.js inlines these same rules into every static page (FONT_FACES)
+ * so the first paint does not wait on this file; the app loads it via
+ * src/lib/webFonts.ts.
+ */
+@font-face{font-family:'Source Sans 3';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/source-sans-3-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Source Sans 3';font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/source-sans-3-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Nunito';font-style:normal;font-weight:700;font-display:swap;src:url(/fonts/nunito-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Nunito';font-style:normal;font-weight:800;font-display:swap;src:url(/fonts/nunito-latin-800-normal.woff2) format('woff2')}

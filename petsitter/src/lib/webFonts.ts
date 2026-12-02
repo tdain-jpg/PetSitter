@@ -7,16 +7,17 @@ import { Platform } from 'react-native';
  * the type change under them the moment React mounted.
  *
  * The family assignment lives in global.css. This only makes sure the font
- * files are requested. Production's index.html already carries the same link
- * (build-site.js FONTS), so the check below makes this a no-op there; it
- * matters in development and on any shell that lacks it.
+ * files are declared. They are served from our own domain (public/fonts),
+ * not Google Fonts. Production's static pages already inline the same
+ * @font-face rules (build-site.js FONTS), so the check below makes this a
+ * no-op there; it matters in development and on any shell that lacks them.
  */
-const HREF =
-  'https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Source+Sans+3:wght@400;600&display=swap';
+const HREF = '/fonts/fonts.css';
 
 export function loadWebFonts() {
   if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-  if (document.querySelector('link[href*="fonts.googleapis.com/css2?family=Nunito"]')) return;
+  if (document.querySelector('link[rel="preload"][href^="/fonts/"]')) return;
+  if (document.querySelector(`link[href="${HREF}"]`)) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
   link.href = HREF;

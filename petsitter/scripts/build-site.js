@@ -234,8 +234,18 @@ const PRICING_HTML = `
 // ---------------------------------------------------------------------------
 // Styles. One sheet, inlined, shared by the blog and the crawler text.
 
+// Fonts are served from our own domain (public/fonts), not Google Fonts. The
+// @font-face rules are inlined from public/fonts/fonts.css so the browser
+// knows the files before it parses any stylesheet, and the two faces every
+// page uses first (body text, the H1) are preloaded.
+const FONT_FACES = fs
+  .readFileSync(path.join(__dirname, '..', 'public', 'fonts', 'fonts.css'), 'utf8')
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .trim();
 const FONTS =
-  '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">';
+  '<link rel="preload" href="/fonts/source-sans-3-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>' +
+  '<link rel="preload" href="/fonts/nunito-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>' +
+  `<style>${FONT_FACES}</style>`;
 
 const CSS = `
 :root{--navy:#1E3A5F;--teal:#3C6779;--teal-light:#5B95A8;--cream:#FAF6EA;--cream-deep:#F5EDD6;--paper:#FEFDF9;--ink:#243447;--muted:#5C6B7A;--line:#E8DFC6}

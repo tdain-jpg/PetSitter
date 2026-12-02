@@ -75,11 +75,27 @@ const fm = (value) => String(value ?? '').replace(/[\r\n]+/g, ' ').trim();
 // ---------------------------------------------------------------------------
 // Image templates
 
-const FONTS =
-  '<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@800&family=Source+Sans+3:wght@400;600&display=block" rel="stylesheet">';
+// The brand faces from public/fonts (the site serves the same files),
+// embedded as data URIs: the cards render from a file:// page, where Chrome
+// will not load a font from another file, and nothing here should depend on
+// Google Fonts being reachable.
+const fontFace = (family, weight, file) =>
+  `@font-face{font-family:'${family}';font-weight:${weight};font-display:block;src:url(data:font/woff2;base64,${fs
+    .readFileSync(path.join(ROOT, 'public', 'fonts', file))
+    .toString('base64')}) format('woff2')}`;
+const FONTS = `<style>${[
+  fontFace('Nunito', 800, 'nunito-latin-800-normal.woff2'),
+  fontFace('Source Sans 3', 400, 'source-sans-3-latin-400-normal.woff2'),
+  fontFace('Source Sans 3', 600, 'source-sans-3-latin-600-normal.woff2'),
+].join('')}</style>`;
 
 const MARK =
   '<svg width="54" height="69" viewBox="128 96 288 368"><path d="M176 416 V144 H268 A96 96 0 0 1 268 336 H176" fill="none" stroke="#1E3A5F" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(203 175) scale(1.3)" fill="#5B95A8"><ellipse cx="50" cy="66" rx="22" ry="17"/><ellipse cx="27" cy="42" rx="8.5" ry="12" transform="rotate(-22 27 42)"/><ellipse cx="73" cy="42" rx="8.5" ry="12" transform="rotate(22 73 42)"/><ellipse cx="41" cy="28" rx="9" ry="13" transform="rotate(-7 41 28)"/><ellipse cx="59" cy="28" rx="9" ry="13" transform="rotate(7 59 28)"/></g></svg>';
+
+// Long copy used to run under the logo (a 7-line checklist reached the
+// brand mark). Once the fonts are in, shrink the text in #fit a step at a
+// time until it clears the brand by 36px, down to 60% at most.
+const FIT = `<script>document.fonts.ready.then(function(){var f=document.getElementById('fit'),b=document.querySelector('.brand');if(!f||!b)return;var els=[].slice.call(f.querySelectorAll('h1,ul,p'));var base=els.map(function(e){return parseFloat(getComputedStyle(e).fontSize)});var s=1;while(f.getBoundingClientRect().bottom>b.getBoundingClientRect().top-36&&s>0.62){s-=0.04;els.forEach(function(e,i){e.style.fontSize=base[i]*s+'px'})}})</script>`;
 
 function page(width, height, inner) {
   return `<!doctype html><html><head><meta charset="utf-8">${FONTS}<style>
@@ -91,7 +107,7 @@ h1{font-family:Nunito,Arial,sans-serif;font-weight:800;margin:0;line-height:1.1}
 .brand{position:absolute;display:flex;align-items:center;gap:16px;font-family:Nunito,Arial,sans-serif;font-weight:800;font-size:34px}
 .brand .b{color:#4A7D90}
 .url{font-family:'Source Sans 3',Arial,sans-serif;font-weight:600;font-size:26px;color:#3C6779}
-</style></head><body><div class="wrap"><div class="paws"></div>${inner}</div></body></html>`;
+</style></head><body><div class="wrap"><div class="paws"></div>${inner}</div>${FIT}</body></html>`;
 }
 
 const brand = (pos) =>
@@ -101,7 +117,7 @@ function bannerHtml(draft) {
   return page(
     1200,
     630,
-    `<div style="position:absolute;left:72px;top:70px;width:1056px">
+    `<div id="fit" style="position:absolute;left:72px;top:70px;width:1056px">
   <span class="pill">${esc(PILLARS[draft.pillar])}</span>
   <h1 style="font-size:68px;margin-top:30px;max-width:1000px">${esc(draft.banner.headline)}</h1>
   <p style="font-size:34px;margin:22px 0 0;max-width:900px;color:#2F5261">${esc(draft.banner.subline)}</p>
@@ -123,7 +139,7 @@ function cardHtml(post, label) {
   return page(
     1080,
     1350,
-    `<div style="position:absolute;left:80px;top:90px;right:80px">
+    `<div id="fit" style="position:absolute;left:80px;top:90px;right:80px">
   <span class="pill">${esc(label)}</span>
   <h1 style="font-size:${size}px;margin:34px 0 46px">${esc(post.headline)}</h1>
   <ul style="list-style:none;padding:0;margin:0;font-size:52px;line-height:1.2;color:#243447">${list}</ul>
@@ -139,7 +155,7 @@ function stepsHtml(post) {
     page(
       1080,
       1080,
-      `<div style="position:absolute;left:80px;top:110px;right:80px">
+      `<div id="fit" style="position:absolute;left:80px;top:110px;right:80px">
   <span class="pill">1 of ${total}</span>
   <h1 style="font-size:96px;margin-top:44px">${esc(post.headline)}</h1>
 </div>${brand('left:80px;bottom:70px')}`
@@ -150,7 +166,7 @@ function stepsHtml(post) {
       page(
         1080,
         1080,
-        `<div style="position:absolute;left:80px;top:110px;right:80px">
+        `<div id="fit" style="position:absolute;left:80px;top:110px;right:80px">
   <span class="pill">${i + 2} of ${total}</span>
   <div style="margin-top:60px;width:150px;height:150px;border-radius:50%;background:#1E3A5F;color:#FEFDF9;font-family:Nunito,Arial,sans-serif;font-weight:800;font-size:90px;line-height:150px;text-align:center">${i + 1}</div>
   <h1 style="font-size:88px;margin-top:50px">${esc(step)}</h1>
