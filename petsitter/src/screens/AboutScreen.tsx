@@ -1,21 +1,30 @@
-import { View, Text } from 'react-native';
+import { View, Text, Image } from 'react-native';
 import { Card } from '../components/Card';
 import { Icon, type IconName } from '../components/Icon';
 import { TrustPage, TrustSection, TrustText, TrustBullet } from '../components/TrustPage';
 import type { AboutScreenProps } from '../navigation/types';
+import { FREE_TRIPS, PLUS_PRICE, PRO_PRICE } from '../lib/pricing';
 
 // Bump when the wording below changes.
-const LAST_UPDATED = '2026-09-07';
+const LAST_UPDATED = '2026-12-02';
+
+// @ts-ignore
+const familyPhoto = require('../../assets/team/family.jpg');
+// @ts-ignore
+const clarkPhoto = require('../../assets/team/clark.jpg');
+// @ts-ignore
+const lilleePhoto = require('../../assets/team/lillee.jpg');
 
 /**
  * The staff are real — two dogs and two people — and the titles are the ones
- * they actually answer to around here. No photos exist yet, so each one gets
- * an icon from the commissioned set rather than a stock headshot of somebody
- * else's dog.
+ * they actually answer to around here. The whole team is in the family photo
+ * at the top of the section; the dogs also get their own portraits, and the
+ * people keep an icon from the commissioned set (Tim's call, 2026-12-02).
  */
-const STAFF: { icon: IconName; name: string; title: string; bio: string }[] = [
+const STAFF: { icon: IconName; photo?: number; name: string; title: string; bio: string }[] = [
   {
     icon: 'avatar-dog',
+    photo: clarkPhoto,
     name: 'Clark',
     title: 'Chief Executive Pawficer',
     bio:
@@ -23,6 +32,7 @@ const STAFF: { icon: IconName; name: string; title: string; bio: string }[] = [
   },
   {
     icon: 'avatar-dog',
+    photo: lilleePhoto,
     name: 'Lillee',
     title: 'Marketing Megamut',
     bio:
@@ -44,13 +54,25 @@ const STAFF: { icon: IconName; name: string; title: string; bio: string }[] = [
   },
 ];
 
-function StaffCard({ icon, name, title, bio }: (typeof STAFF)[number]) {
+function StaffCard({ icon, photo, name, title, bio }: (typeof STAFF)[number]) {
   return (
     <Card className="mb-3">
       <View className="flex-row items-start">
-        <View className="w-14 h-14 rounded-xl bg-primary-50 items-center justify-center mr-4">
-          <Icon name={icon} size={36} />
-        </View>
+        {photo ? (
+          <Image
+            source={photo}
+            accessibilityLabel={`${name}, smiling in the garden`}
+            style={{ width: 72, height: 72, borderRadius: 36, marginRight: 16 }}
+            resizeMode="cover"
+          />
+        ) : (
+          <View
+            className="rounded-xl bg-primary-50 items-center justify-center mr-4"
+            style={{ width: 72, height: 72 }}
+          >
+            <Icon name={icon} size={44} />
+          </View>
+        )}
         <View className="flex-1">
           <Text className="text-lg font-semibold text-brown-800">{name}</Text>
           <Text className="text-primary-600 text-sm font-semibold mb-1">{title}</Text>
@@ -83,24 +105,16 @@ export function AboutScreen(_props: AboutScreenProps) {
         </TrustText>
       </TrustSection>
 
+      {/* Short on purpose. The full terms live once, in the Q&A; this page
+          used to repeat them in three long paragraphs. Numbers come from
+          src/pricing.json. */}
       <TrustSection heading="What it costs">
         <TrustText>
-          Almost all of it is free: unlimited pets, unlimited guides, sharing, PDF export,
-          checklists, and inviting the rest of your household so everyone works from the same
-          information. Free households also get the live sitter features (a sitter with their own
-          account, the Today checklist, check-ins and photos) for 2 trips each calendar year. There
-          are two paid plans, one for owners and one for independent sitters.
-        </TrustText>
-        <TrustText>
-          Plus is $3 (USD) a month or $24 a year for a whole household. It removes the 2-trip limit
-          and gives you unlimited AI cheat sheets (the one-page summary a sitter keeps on the
-          fridge) with no watermark. There is no free trial, because the free tier is the trial.
-          Every guide gets one free cheat sheet, marked PREVIEW, so you can see it first.
-        </TrustText>
-        <TrustText>
-          Pro is for independent sitters who bring in their own clients. The first month is free,
-          then it is $9 a month or $79 a year. Friends and family who sit because an owner invited
-          them are always free. If you are a pet owner, Pro will never apply to you.
+          Pawstructions is free for pet owners, including the live sitter features on{' '}
+          {FREE_TRIPS} trips a year. Plus, at {PLUS_PRICE} (USD) for the whole household, is for
+          families who travel more. Pro is for independent sitters who bring in their own
+          clients: first month free, then {PRO_PRICE}. Friends and family who sit for you are
+          always free. The Q&A has the details.
         </TrustText>
       </TrustSection>
 
@@ -118,9 +132,20 @@ export function AboutScreen(_props: AboutScreenProps) {
       </TrustSection>
 
       <TrustSection heading="The team">
-        <TrustText>
-          Photos are coming. Clark and Lillee are notoriously difficult to schedule.
-        </TrustText>
+        {/* Wrapper carries the ratio and the image fills it: react-native-web
+            ignores aspectRatio on an Image itself in some layouts. */}
+        <View
+          className="mb-2 rounded-2xl overflow-hidden bg-cream-300"
+          style={{ width: '100%', aspectRatio: 3 / 2 }}
+        >
+          <Image
+            source={familyPhoto}
+            accessibilityLabel="Dana and Tim kneeling in a rose garden at sunset with Clark and Lillee"
+            style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }}
+            resizeMode="cover"
+          />
+        </View>
+        <Text className="text-brown-600 text-sm mb-4">Dana, Clark, Lillee and Tim.</Text>
         {STAFF.map((member) => (
           <StaffCard key={member.name} {...member} />
         ))}

@@ -10,6 +10,7 @@ import { friendlyError } from '../lib/errors';
 import { COLORS } from '../constants';
 import type { SitterPlan } from '../types';
 import type { SitterPlansScreenProps } from '../navigation/types';
+import { PRO } from '../lib/pricing';
 
 /**
  * What Pawstructions for Sitters costs, and where a sitter buys or cancels it.
@@ -47,8 +48,8 @@ import type { SitterPlansScreenProps } from '../navigation/types';
  */
 const FEEDBACK_EMAIL = 'support@pawstructions.com';
 
-const MONTHLY_LABEL = '$9 / month';
-const YEARLY_LABEL = '$79 / year';
+const MONTHLY_LABEL = `$${PRO.month} / month`;
+const YEARLY_LABEL = `$${PRO.year} / year`;
 
 export function SitterPlansScreen({ navigation, route }: SitterPlansScreenProps) {
   const checkout = route.params?.checkout;

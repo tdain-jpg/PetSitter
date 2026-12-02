@@ -1,6 +1,7 @@
 import { View, Text } from 'react-native';
 import { TrustPage, TrustSection, TrustText, TrustBullet } from '../components/TrustPage';
 import type { FAQScreenProps } from '../navigation/types';
+import { FREE_TRIPS, PLUS_PRICE, PRO_PRICE, PRO } from '../lib/pricing';
 
 /**
  * A question and its answer.
@@ -73,12 +74,12 @@ export function FAQScreen(_props: FAQScreenProps) {
           Yes. Unlimited pets, unlimited guides, share links (your sitter needs no account), PDF
           export, Home details, and inviting the rest of your household so you all work from the
           same information. All free, with no limit. Free households also get the live sitter
-          features for 2 trips each calendar year: a sitter with their own account, the Today
+          features for {FREE_TRIPS} trips each calendar year: a sitter with their own account, the Today
           checklist, check-ins, photos, visit history, and asking a sitter to take a trip. A trip is
           one guide you ask a sitter to take, and switching sitters on it does not count again. Every
           guide also gets one free AI cheat sheet, marked PREVIEW.
         </QA>
-        <QA q="Pawstructions Plus: $3 a month or $24 a year, for pet owners.">
+        <QA q={`Pawstructions Plus: ${PLUS_PRICE}, for pet owners.`}>
           Plus covers your whole household, so everyone in it benefits. You get unlimited trips
           with live sitter features, and unlimited AI cheat sheets (the one-page summary a sitter
           keeps on the fridge) with no watermark, rewritten whenever you like. There is no free
@@ -89,9 +90,9 @@ export function FAQScreen(_props: FAQScreenProps) {
         <QA q="Do friends and family who sit for me pay anything?">
           No. A sitter you invite is always free, with no limit, and is never asked to pay.
         </QA>
-        <QA q="Pro: $9 a month or $79 a year, for independent sitters.">
+        <QA q={`Pro: ${PRO_PRICE}, for independent sitters.`}>
           Pro is for sitters who bring in their own clients. The first month is free: you enter a
-          card when you start, and if you cancel during the 30-day trial you are never charged.
+          card when you start, and if you cancel during the {PRO.trialDays}-day trial you are never charged.
           Stripe emails you a reminder 7 days before the trial ends. Cancel any time, and you keep
           Pro until the end of the period you have paid for.
         </QA>
@@ -150,7 +151,7 @@ export function FAQScreen(_props: FAQScreenProps) {
         </TrustBullet>
         <TrustBullet>
           Sitting for friends and family who invite you is always free. Independent sitters who
-          bring in their own clients use Pro: first month free, then $9 a month or $79 a year.
+          bring in their own clients use Pro: first month free, then {PRO_PRICE}.
         </TrustBullet>
       </TrustSection>
 

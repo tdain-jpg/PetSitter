@@ -1,3 +1,5 @@
+import { PRO_PRICE } from './pricing';
+
 /**
  * Recognising the sitter client limit coming back from the database.
  *
@@ -43,9 +45,9 @@ export function sitterLimitMessage(_error?: unknown, trialEligible?: boolean): s
   // you already have are never affected.
   const offer =
     trialEligible === true
-      ? 'Your first month is free: you enter a card, cancel anytime in the month, and are not charged until it ends. Then $9 a month or $79 a year.'
+      ? `Your first month is free: you enter a card, cancel anytime in the month, and are not charged until it ends. Then ${PRO_PRICE}.`
       : trialEligible === false
-        ? 'Pro is $9 a month or $79 a year, and you can cancel anytime.'
-        : 'Pro is $9 a month or $79 a year, and a sitter who has never had Pro gets the first month free.';
+        ? `Pro is ${PRO_PRICE}, and you can cancel anytime.`
+        : `Pro is ${PRO_PRICE}, and a sitter who has never had Pro gets the first month free.`;
   return `Bringing in your own clients is part of Pro. ${offer}\n\nFamilies who invite you themselves are always free, and nothing you already have is affected.`;
 }

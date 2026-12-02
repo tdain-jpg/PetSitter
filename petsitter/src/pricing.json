@@ -1,0 +1,7 @@
+{
+  "_note": "The one place the prices are written. The app (src/lib/pricing.ts) and the static site (scripts/build-site.js) both read this file. Changing it changes the WORDS only: the amounts actually charged live in Stripe, and the free trip count is enforced by public.owner_free_sitter_trips() in the database. Change those first.",
+  "currency": "USD",
+  "plus": { "month": 3, "year": 24 },
+  "pro": { "month": 9, "year": 79, "trialDays": 30 },
+  "freeSitterTripsPerYear": 2
+}

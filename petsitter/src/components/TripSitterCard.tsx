@@ -10,6 +10,7 @@ import { showAlert, showConfirm } from '../lib/dialogs';
 import { friendlyError } from '../lib/errors';
 import { COLORS } from '../constants';
 import type { Guide, HouseholdSitter } from '../types';
+import { FREE_TRIPS, PLUS_PRICE } from '../lib/pricing';
 
 /**
  * "Pet sitter for this trip", on the owner's view of a guide.
@@ -85,9 +86,9 @@ export function TripSitterCard({ guide }: { guide: Guide }) {
       // limit is the server's; this only turns its refusal into an offer.
       if (String(error?.message ?? '').includes('owner_plan_required')) {
         const seePlus = await showConfirm({
-          title: "You've used this year's 2 free sitter trips",
+          title: `You've used this year's ${FREE_TRIPS} free sitter trips`,
           message:
-            'Plus gives your household a sitter on every trip, plus unlimited AI cheat sheets: $3 a month or $24 a year. Share links and PDFs stay free either way.',
+            `Plus gives your household a sitter on every trip, plus unlimited AI cheat sheets: ${PLUS_PRICE}. Share links and PDFs stay free either way.`,
           confirmLabel: 'See Plus',
           cancelLabel: 'Not now',
         });

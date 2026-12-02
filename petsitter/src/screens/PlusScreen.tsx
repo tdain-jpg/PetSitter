@@ -12,6 +12,7 @@ import { COLORS } from '../constants';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { MainStackParamList } from '../navigation/types';
 import type { OwnerPlan } from '../types';
+import { FREE_TRIPS, PLUS as PRICES } from '../lib/pricing';
 
 type Props = NativeStackScreenProps<MainStackParamList, 'UnlockCrown'>;
 
@@ -25,7 +26,7 @@ type Props = NativeStackScreenProps<MainStackParamList, 'UnlockCrown'>;
 const FREE = [
   'Pets, guides, share links and PDFs, unlimited',
   'Family sharing and Home details',
-  'A sitter with the live checklist, check-ins and photos on 2 trips a year. A trip is one guide you ask a sitter to take',
+  `A sitter with the live checklist, check-ins and photos on ${FREE_TRIPS} trips a year. A trip is one guide you ask a sitter to take`,
   'One AI cheat sheet per guide, with a PREVIEW watermark',
 ];
 const PLUS = [
@@ -139,7 +140,7 @@ export function PlusScreen({ route }: Props) {
               <Text className="text-brown-700 leading-6 mb-1">
                 {plan.cancel_at_period_end
                   ? `Your plan ends on ${ends}. You keep everything until then.`
-                  : `${plan.interval === 'year' ? '$24 a year' : '$3 a month'}${ends ? `, renews on ${ends}` : ''}.`}
+                  : `${plan.interval === 'year' ? `$${PRICES.year} a year` : `$${PRICES.month} a month`}${ends ? `, renews on ${ends}` : ''}.`}
               </Text>
               {plan.status === 'past_due' ? (
                 <Text className="text-warm-700 leading-6 mb-1">
@@ -175,12 +176,12 @@ export function PlusScreen({ route }: Props) {
                 <Ticks items={PLUS} />
                 <View className="gap-3 mt-4">
                   <Button
-                    title={busy === 'monthly' ? 'Opening…' : '$3 a month'}
+                    title={busy === 'monthly' ? 'Opening…' : `$${PRICES.month} a month`}
                     onPress={() => open('monthly')}
                     disabled={busy !== null || !primaryHouseholdId}
                   />
                   <Button
-                    title={busy === 'yearly' ? 'Opening…' : '$24 a year (save a third)'}
+                    title={busy === 'yearly' ? 'Opening…' : `$${PRICES.year} a year (save a third)`}
                     onPress={() => open('yearly')}
                     disabled={busy !== null || !primaryHouseholdId}
                     variant="outline"

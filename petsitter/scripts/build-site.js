@@ -28,8 +28,9 @@
  * deploy. (An AI refusal once went live as a post on another site; the echo
  * phrases below are that lesson.)
  *
- * The pricing and FAQ copy here mirrors AboutScreen and FAQScreen. Change
- * prices in all three places.
+ * Prices come from src/pricing.json, the same file the app reads, so a
+ * price change is one edit (after Stripe and the database are changed).
+ * The FAQ copy here mirrors FAQScreen.
  *
  * Plain Node plus `marked`. Run via: npm run build:web
  */
@@ -37,6 +38,18 @@
 const fs = require('fs');
 const path = require('path');
 const { marked } = require('marked');
+const PRICING = require('../src/pricing.json');
+
+const PLUS_PRICE = `$${PRICING.plus.month} a month or $${PRICING.plus.year} a year`;
+const PRO_PRICE = `$${PRICING.pro.month} a month or $${PRICING.pro.year} a year`;
+const PLUS_SHORT = `$${PRICING.plus.month}/month or $${PRICING.plus.year}/year`;
+const PRO_SHORT = `$${PRICING.pro.month}/month or $${PRICING.pro.year}/year`;
+const TRIPS = PRICING.freeSitterTripsPerYear;
+const TRIAL = PRICING.pro.trialDays;
+// The one owner pitch, used under every blog post and on the blog index.
+// It used to say Plus "adds live check-ins", which free households get on
+// their first trips too.
+const OWNER_PITCH = `Pawstructions is free for pet owners, live check-ins and photos included on ${TRIPS} trips a year. Plus covers every trip and unlimited fridge cheat sheets for $${PRICING.plus.month} a month.`;
 
 // Posts are drafted by a model before Tim approves them. Raw HTML in the
 // Markdown is shown as text, never executed: a stray <script> or onerror=
@@ -163,11 +176,11 @@ const FAQ = [
   ],
   [
     'Is it free for pet owners?',
-    'Yes. Unlimited pets, unlimited guides, share links, PDF export, home details and household sharing are free with no limit. Free households also get the live sitter features (a sitter account, the Today checklist, check-ins, photos and visit history) for 2 trips each calendar year, and one free AI cheat sheet per guide, marked PREVIEW.',
+    `Yes. Unlimited pets, unlimited guides, share links, PDF export, home details and household sharing are free with no limit. Free households also get the live sitter features (a sitter account, the Today checklist, check-ins, photos and visit history) for ${TRIPS} trips each calendar year, and one free AI cheat sheet per guide, marked PREVIEW.`,
   ],
   [
     'What does Pawstructions Plus cost?',
-    'Plus is $3 a month or $24 a year for the whole household. It adds unlimited trips with live sitter features and unlimited AI cheat sheets with no watermark. There is no free trial because the free tier is the trial. Cancel any time.',
+    `Plus is ${PLUS_PRICE} for the whole household. It adds unlimited trips with live sitter features and unlimited AI cheat sheets with no watermark. There is no free trial because the free tier is the trial. Cancel any time.`,
   ],
   [
     'Do friends and family who sit for me pay anything?',
@@ -175,7 +188,7 @@ const FAQ = [
   ],
   [
     'What is Pro for sitters?',
-    'Pro is for independent sitters who bring in their own clients: $9 a month or $79 a year after a 30-day free trial. Cancel during the trial and you are never charged.',
+    `Pro is for independent sitters who bring in their own clients: ${PRO_PRICE} after a ${TRIAL}-day free trial. Cancel during the trial and you are never charged.`,
   ],
   [
     'Does the AI see my door codes?',
@@ -192,13 +205,13 @@ const PRICING_HTML = `
       <li>Unlimited pets and care guides</li>
       <li>Share links your sitter opens with no account</li>
       <li>PDF export and household sharing</li>
-      <li>Live sitter features for 2 trips a year</li>
+      <li>Live sitter features for ${TRIPS} trips a year</li>
     </ul>
     <a class="btn" href="${SIGN_UP}">Start free</a>
   </div>
   <div class="plan plan-featured">
     <h3>Plus</h3>
-    <p class="price">$3/month or $24/year</p>
+    <p class="price">${PLUS_SHORT}</p>
     <ul>
       <li>Everything in Free, for the whole household</li>
       <li>Unlimited trips with live check-ins, photos and the Today checklist</li>
@@ -208,7 +221,7 @@ const PRICING_HTML = `
   </div>
   <div class="plan">
     <h3>Pro, for sitters</h3>
-    <p class="price">30 days free, then $9/month or $79/year</p>
+    <p class="price">${TRIAL} days free, then ${PRO_SHORT}</p>
     <ul>
       <li>Your whole client list in one place</li>
       <li>Every client's guide, routine and vet details on your phone</li>
@@ -503,10 +516,10 @@ const posts = loadPosts();
 const ctaFor = (post) => {
   if (post.cta === 'pro') {
     return `<div class="pp-cta"><h2>Run your pet sitting business from one app</h2>
-<p>Pawstructions Pro keeps every client's care guide, daily routine, medications and vet details on your phone, with check-ins and photos that reassure owners. Try it free for 30 days. Friends-and-family sitters never pay.</p>${PRICING_HTML}</div>`;
+<p>Pawstructions Pro keeps every client's care guide, daily routine, medications and vet details on your phone, with check-ins and photos that reassure owners. Try it free for ${TRIAL} days. Friends-and-family sitters never pay.</p>${PRICING_HTML}</div>`;
   }
   return `<div class="pp-cta"><h2>Put it all in one guide your sitter can't lose</h2>
-<p>Everything in this article belongs in one place your sitter can open on their phone: feeding, medications, the vet, the door code, the quirks only you know. Pawstructions is free for pet owners. Plus adds live check-ins, photos and unlimited fridge cheat sheets for $3 a month.</p>${PRICING_HTML}</div>`;
+<p>Everything in this article belongs in one place your sitter can open on their phone: feeding, medications, the vet, the door code, the quirks only you know. ${OWNER_PITCH}</p>${PRICING_HTML}</div>`;
 };
 
 const pageShell = ({ title, description, url, image, type, ld, body }) => `<!DOCTYPE html>
@@ -621,7 +634,7 @@ write(
       .map(([key, label]) => `<a class="pp-pill" href="#${key}">${esc(label)}</a>`)
       .join(' ')}</p>
 ${!posts.length ? '<p>The first articles are on their way.</p>' : posts.length > LATEST ? `<h2>Latest</h2><div class="pp-cards">${posts.slice(0, LATEST).map(card).join('\n')}</div>${sections}` : sections}
-<div class="pp-cta"><h2>One guide for everything your sitter needs</h2><p>Pawstructions is free for pet owners. Upgrade to Plus when you want live check-ins and unlimited cheat sheets.</p>${PRICING_HTML}</div>
+<div class="pp-cta"><h2>One guide for everything your sitter needs</h2><p>${OWNER_PITCH}</p>${PRICING_HTML}</div>
 </main>`,
   })
 );
@@ -692,9 +705,9 @@ write(
 
 ## Pricing (USD)
 
-- Free for pet owners: unlimited pets, guides, share links (no sitter account needed), PDF export and household sharing; live sitter features for 2 trips a year; one AI cheat sheet per guide, watermarked PREVIEW.
-- Pawstructions Plus: $3/month or $24/year per household. Unlimited trips with live sitter features and unlimited AI cheat sheets with no watermark.
-- Pro for independent sitters: 30-day free trial, then $9/month or $79/year. Friends and family invited by an owner are always free.
+- Free for pet owners: unlimited pets, guides, share links (no sitter account needed), PDF export and household sharing; live sitter features for ${TRIPS} trips a year; one AI cheat sheet per guide, watermarked PREVIEW.
+- Pawstructions Plus: ${PLUS_SHORT} per household. Unlimited trips with live sitter features and unlimited AI cheat sheets with no watermark.
+- Pro for independent sitters: ${TRIAL}-day free trial, then ${PRO_SHORT}. Friends and family invited by an owner are always free.
 
 ## Pages
 

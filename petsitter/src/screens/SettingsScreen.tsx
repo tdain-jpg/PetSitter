@@ -23,6 +23,7 @@ import { showConfirm } from '../lib/dialogs';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { MainStackParamList } from '../navigation/types';
 import { friendlyError } from '../lib/errors';
+import { PLUS_PRICE } from '../lib/pricing';
 
 type Props = NativeStackScreenProps<MainStackParamList, 'Settings'>;
 
@@ -295,7 +296,7 @@ export function SettingsScreen({ navigation }: Props) {
             <>
               <IconLabel icon="crown-ai" size={22} className="text-lg font-semibold text-brown-800" wrapClassName="mb-1">Pawstructions Plus</IconLabel>
               <Text className="text-brown-600 text-sm mb-3">
-                {`Unlimited sitter trips and AI cheat sheets with no watermark, for your whole household. $3 a month or $24 a year.${
+                {`Unlimited sitter trips and AI cheat sheets with no watermark, for your whole household. ${PLUS_PRICE}.${
                   ownerPlan ? ` You have used ${Math.min(ownerPlan.trips_used_this_year, ownerPlan.free_trips)} of ${ownerPlan.free_trips} free sitter trips this year.` : ''
                 }`}
               </Text>

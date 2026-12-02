@@ -24,6 +24,7 @@ import { markdownToPlainText } from '../lib/markdownToPlainText';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { MainStackParamList } from '../navigation/types';
 import type { Guide, CheatSheet } from '../types';
+import { PLUS_PRICE } from '../lib/pricing';
 
 type Props = NativeStackScreenProps<MainStackParamList, 'AICheatSheet'>;
 
@@ -309,7 +310,7 @@ export function AICheatSheetScreen({ navigation, route }: Props) {
       // stated in words instead — and stated as a FEATURE state, never as a
       // doubt about the care details, which are the user's own.
       const filled = watermarked
-        ? `${body}\n\n---\nPreview version from Pawstructions. The details above are your own. Pawstructions Plus ($3 a month or $24 a year) removes the PREVIEW watermark from the app and the PDF.`
+        ? `${body}\n\n---\nPreview version from Pawstructions. The details above are your own. Pawstructions Plus (${PLUS_PRICE}) removes the PREVIEW watermark from the app and the PDF.`
         : body;
 
       // Plain text, not markdown. A clipboard has no renderer, so pasting the
@@ -422,7 +423,7 @@ export function AICheatSheetScreen({ navigation, route }: Props) {
               <IconLabel icon="crown-ai" size={26} center className="text-xl font-semibold text-brown-800" wrapClassName="mb-2">Pawstructions Plus</IconLabel>
               <Text className="text-brown-600 text-center mb-6">
                 {canEdit
-                  ? "This guide has already had its free cheat sheet. Plus covers the cost of the AI that writes them: unlimited sheets for your whole household, $3 a month or $24 a year."
+                  ? `This guide has already had its free cheat sheet. Plus covers the cost of the AI that writes them: unlimited sheets for your whole household, ${PLUS_PRICE}.`
                   : "This guide has already had its free cheat sheet. More need Plus, which is the owner's to choose. Ask them if you'd like another."}
               </Text>
               <View className="w-full gap-3">
@@ -471,7 +472,7 @@ export function AICheatSheetScreen({ navigation, route }: Props) {
                 <Text className="text-brown-600 text-center mb-6">
                   Free cheat sheets arrive with a PREVIEW watermark across them.
                   Plus removes it and lets you rewrite the sheet whenever your
-                  details change: $3 a month or $24 a year for your household.
+                  details change: {PLUS_PRICE} for your household.
                 </Text>
               ) : null}
 
@@ -528,7 +529,7 @@ export function AICheatSheetScreen({ navigation, route }: Props) {
                 <IconLabel icon="crown-ai" size={26} center className="text-xl font-semibold text-brown-800" wrapClassName="mb-2">Pawstructions Plus</IconLabel>
                 <Text className="text-brown-600 text-center mb-6">
                   {canEdit
-                    ? 'Your free cheat sheet for this guide is above. Plus covers the cost of the AI, so you can rewrite it whenever the details change: $3 a month or $24 a year for your household.'
+                    ? `Your free cheat sheet for this guide is above. Plus covers the cost of the AI, so you can rewrite it whenever the details change: ${PLUS_PRICE} for your household.`
                     : "The free cheat sheet for this guide is above. Rewriting it needs Plus, which is the owner's to choose."}
                 </Text>
                 <View className="w-full">

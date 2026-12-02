@@ -2,6 +2,7 @@ import { View, Text } from 'react-native';
 import { Icon } from '../components/Icon';
 import { TrustPage, TrustSection, TrustText, TrustBullet } from '../components/TrustPage';
 import type { RefundScreenProps } from '../navigation/types';
+import { PLUS_PRICE, PRO_PRICE, PRO } from '../lib/pricing';
 
 // Bump when the wording below changes.
 const LAST_UPDATED = '2026-10-21';
@@ -36,9 +37,9 @@ export function RefundScreen(_props: RefundScreenProps) {
 
       <TrustSection heading="What this covers">
         <TrustText>
-          We sell two subscriptions: Pawstructions Plus for pet owners ($3 a month or $24 a year,
-          USD, per household), and Pro for independent sitters ($9 a month or $79 a year, USD,
-          after a 30-day free trial). You can cancel either one any time from the billing page,
+          We sell two subscriptions: Pawstructions Plus for pet owners ({PLUS_PRICE},
+          USD, per household), and Pro for independent sitters ({PRO_PRICE}, USD,
+          after a {PRO.trialDays}-day free trial). You can cancel either one any time from the billing page,
           and no further charge is made. You keep what you have paid for until the end of that
           period.
         </TrustText>

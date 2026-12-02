@@ -8,6 +8,7 @@ import { useData } from '../contexts';
 import { supabase } from '../lib/supabase';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { MainStackParamList } from '../navigation/types';
+import { PLUS_PRICE } from '../lib/pricing';
 
 type Props = NativeStackScreenProps<MainStackParamList, 'SampleCheatSheet'>;
 
@@ -142,8 +143,8 @@ export function SampleCheatSheetScreen({ navigation }: Props) {
                 Pawstructions Plus
               </IconLabel>
               <Text className="text-brown-600 text-sm mb-3">
-                Every guide gets one free sheet marked PREVIEW. Plus ($3 a month or
-                $24 a year for your whole household) removes the watermark on screen
+                Every guide gets one free sheet marked PREVIEW. Plus ({PLUS_PRICE} for
+                your whole household) removes the watermark on screen
                 and in the PDF, and lets you rewrite sheets whenever you like.
               </Text>
               <Button

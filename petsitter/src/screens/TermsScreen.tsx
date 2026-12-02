@@ -2,6 +2,7 @@ import { View, Text } from 'react-native';
 import { Icon } from '../components/Icon';
 import { TrustPage, TrustSection, TrustText, TrustBullet } from '../components/TrustPage';
 import type { TermsScreenProps } from '../navigation/types';
+import { FREE_TRIPS, PLUS_PRICE, PRO_PRICE, PRO } from '../lib/pricing';
 
 // Bump when the wording below changes.
 const LAST_UPDATED = '2026-10-21';
@@ -103,18 +104,18 @@ export function TermsScreen(_props: TermsScreenProps) {
       <TrustSection heading="Plans and payment">
         <TrustText>
           Pawstructions is free for pet owners. The free tier includes the live sitter features
-          for 2 trips each calendar year.
+          for {FREE_TRIPS} trips each calendar year.
         </TrustText>
         <TrustText>
-          Pawstructions Plus costs $3 a month or $24 a year (USD) and covers one household, so
+          Pawstructions Plus costs {PLUS_PRICE} (USD) and covers one household, so
           everyone in it benefits. It renews until you cancel. You can cancel any time from the
           billing page: Plus continues to the end of the period you have already paid for, then
           the household returns to the free tier. Nothing is deleted.
         </TrustText>
         <TrustText>
-          Pro is for independent sitters who bring in their own clients. It starts with a 30-day
+          Pro is for independent sitters who bring in their own clients. It starts with a {PRO.trialDays}-day
           free trial: you enter a card when you start, and if you cancel during the trial you are
-          never charged. After that it costs $9 a month or $79 a year (USD) and renews until you
+          never charged. After that it costs {PRO_PRICE} (USD) and renews until you
           cancel. Canceling keeps Pro until the end of the period you have already paid for.
           Sitters invited by a pet owner are always free.
         </TrustText>

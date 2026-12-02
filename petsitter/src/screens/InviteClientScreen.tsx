@@ -11,6 +11,7 @@ import { isSitterClientLimitError, sitterLimitMessage } from '../lib/sitterLimit
 import { COLORS } from '../constants';
 import type { InviteClientScreenProps } from '../navigation/types';
 import type { SitterPlan } from '../types';
+import { PRO_PRICE } from '../lib/pricing';
 
 /**
  * A sitter asks an owner to connect.
@@ -121,7 +122,7 @@ export function InviteClientScreen({ navigation }: InviteClientScreenProps) {
               <Text className="text-brown-700 leading-6 mt-1 mb-3">
                 {trialEligible
                   ? 'Your first month is free: you enter a card, cancel anytime in the month, and are not charged until it ends. Families who invite you themselves are always free.'
-                  : 'Pro is $9 a month or $79 a year, and you can cancel anytime. Families who invite you themselves are always free.'}
+                  : `Pro is ${PRO_PRICE}, and you can cancel anytime. Families who invite you themselves are always free.`}
               </Text>
               <Button
                 title={trialEligible ? 'Start free month' : 'See Pro plans'}

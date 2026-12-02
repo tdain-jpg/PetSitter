@@ -8,6 +8,7 @@ import { GuidePeek, TodayPeek } from '../components/ProductPeek';
 import { COLORS } from '../constants';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { AuthStackParamList } from '../navigation/types';
+import { PLUS, PRO_PRICE } from '../lib/pricing';
 
 // The cast's hand-off scene: Maya gives Priya the keys while Biscuit waits.
 // Colour-matched to cream-200 so its empty left side reads as page, not photo.
@@ -182,7 +183,7 @@ export function LandingScreen({ navigation }: Props) {
             </View>
             {/* tan-500 on cream-200 measured about 4:1; brown-700 clears 4.5 */}
             <Text className="text-brown-700 text-center text-base mt-8">
-              Free for pet owners. Travel more than twice a year? Plus is $3 a month.
+              Free for pet owners. Travel more than twice a year? Plus is ${PLUS.month} a month.
             </Text>
           </ScreenContainer>
         </View>
@@ -241,7 +242,7 @@ export function LandingScreen({ navigation }: Props) {
             </Text>
             <Text className="text-tan-600 text-center leading-6">
               Sitting for families who invite you is always free. To bring in your own clients,
-              Pro starts with a free month, then $9 a month or $79 a year. Cancel anytime.
+              Pro starts with a free month, then {PRO_PRICE}. Cancel anytime.
             </Text>
             {/* This section spoke to sitters and its only button created an
                 OWNER account, which dropped a professional sitter on a
