@@ -39,6 +39,12 @@ export function SharedGuideViewScreen({ navigation, route }: Props) {
   const [guidePets, setGuidePets] = useState<Pet[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Why the guide did not load. 'gone' means the server answered and the
+  // code resolves to nothing (switched off, replaced, mistyped). 'network'
+  // means we never got an answer. They used to share one screen saying the
+  // link had been turned off, so a sitter on one bar of signal at the door
+  // was told to chase an owner who might be on a plane.
+  const [failure, setFailure] = useState<'gone' | 'network' | null>(null);
 
   // Direct share-link visitors (the primary audience) land here as the only
   // screen in the stack, where goBack() would be a dead button.
@@ -65,6 +71,7 @@ export function SharedGuideViewScreen({ navigation, route }: Props) {
   const loadSharedGuide = async () => {
     setLoading(true);
     setError(null);
+    setFailure(null);
     try {
       // Single RPC call for guide + pets — resolve_share increments the
       // link's view_count per invocation, so this must not be two calls.
@@ -72,13 +79,15 @@ export function SharedGuideViewScreen({ navigation, route }: Props) {
 
       if (!bundle) {
         setError('This share link is invalid or has expired.');
+        setFailure('gone');
         return;
       }
 
       setGuide(bundle.guide);
       setGuidePets(bundle.pets);
     } catch (err: any) {
-      setError(friendlyError(err, 'Failed to load shared guide.'));
+      setError(friendlyError(err, 'Check your connection.'));
+      setFailure('network');
     } finally {
       setLoading(false);
     }
@@ -88,7 +97,26 @@ export function SharedGuideViewScreen({ navigation, route }: Props) {
     return (
       <View className="flex-1 items-center justify-center bg-cream-200">
         <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text className="text-tan-500 mt-4">Loading shared guide...</Text>
+        <Text className="text-brown-700 mt-4">Opening the care guide…</Text>
+      </View>
+    );
+  }
+
+  if (failure === 'network') {
+    return (
+      <View className="flex-1 items-center justify-center bg-cream-200 px-6">
+        <Icon name="share-link" size={60} style={{ marginBottom: 16 }} />
+        <Text accessibilityRole="header" aria-level={1} className="text-xl text-secondary-600 font-bold text-center mb-2">
+          Couldn't open the guide
+        </Text>
+        <Text className="text-brown-700 text-center leading-6 mb-6" style={{ maxWidth: 420 }}>
+          The page didn't get an answer, which usually means a weak signal. Move somewhere with
+          better reception or wifi, then try again.
+        </Text>
+        <Button title="Try again" onPress={() => void loadSharedGuide()} />
+        <Text className="text-brown-600 text-sm text-center mt-4" style={{ maxWidth: 420 }}>
+          Still not opening? Ask the person who sent it to check the link.
+        </Text>
       </View>
     );
   }
@@ -209,8 +237,26 @@ export function SharedGuideViewScreen({ navigation, route }: Props) {
 
       <ScrollView className="flex-1 p-4">
         <ScreenContainer variant="content">
-          {/* Today's routine leads: it is what the sitter opened the link to
-              do. Then who to call, then the pets in detail. */}
+          {/* Today's doses lead, for every pet at once: a missed or doubled
+              dose is the mistake on this page that can hurt an animal, and
+              the home page promises meds first. Then the routine, who to
+              call, and the pets in detail (each still lists its own meds). */}
+          {guidePets.some((p) => p.medications.length > 0) ? (
+            <View className="mb-4 rounded-xl bg-warm-50 border border-warm-300 px-4 py-3">
+              <IconLabel icon="medication" size={22} className="text-lg text-secondary-600 font-bold">
+                Meds today
+              </IconLabel>
+              {guidePets
+                .filter((p) => p.medications.length > 0)
+                .map((pet) =>
+                  pet.medications.map((med, idx) => (
+                    <Text key={`${pet.id}-${idx}`} className="text-brown-800 mt-1 leading-6">
+                      {`${pet.name}: `}<Text className="font-bold">{med.name}</Text>{medRest(med)}
+                    </Text>
+                  ))
+                )}
+            </View>
+          ) : null}
           {routine.length > 0 ? (
             <SectionHeader title="Daily routine">
               {routine.map(({ block, tasks }) => (
@@ -285,12 +331,7 @@ export function SharedGuideViewScreen({ navigation, route }: Props) {
                       </IconLabel>
                       {pet.medications.map((med, idx) => (
                         <Text key={idx} className="text-brown-800 mt-1 leading-6">
-                          <Text className="font-bold">{med.name}</Text>
-                          {med.dosage ? ` ${med.dosage}` : ''}
-                          {med.times && med.times.filter(Boolean).length > 0
-                            ? ` at ${med.times.filter(Boolean).map(formatTaskTime).join(' and ')}`
-                            : med.frequency ? `, ${med.frequency}` : ''}
-                          {med.with_food ? ', with food' : ''}
+                          <Text className="font-bold">{med.name}</Text>{medRest(med)}
                         </Text>
                       ))}
                     </View>
@@ -624,5 +665,15 @@ function TimeChip({ children }: { children: React.ReactNode }) {
     <View className="rounded-full bg-primary-50 border border-primary-200 px-2.5 py-0.5">
       <Text className="text-secondary-600 text-sm font-semibold">{children}</Text>
     </View>
+  );
+}
+
+/** " 16mg at 8:00 AM, with food": a dose after its (bold) name, used twice above. */
+function medRest(med: Pet['medications'][number]) {
+  const times = med.times?.filter(Boolean) ?? [];
+  return (
+    (med.dosage ? ` ${med.dosage}` : '') +
+    (times.length > 0 ? ` at ${times.map(formatTaskTime).join(' and ')}` : med.frequency ? `, ${med.frequency}` : '') +
+    (med.with_food ? ', with food' : '')
   );
 }
