@@ -6,7 +6,6 @@ Started 2026-12-05.
 ## Doing now
 
 - [ ] **Meta business verification:** SUBMITTED 2026-12-05 (sole proprietor Timathy C Dain, DBA Pawstructions; EIN letter uploaded; confirmed via support@pawstructions.com). Meta reviews in about 2 business days; Claude checks the status, then builds automatic Facebook and Instagram posting.
-- [ ] **Blogs post on their own** (Claude, built 2026-12-05, waiting for "ship"): clean drafts publish automatically on Tue/Fri with a "Blog posted" email; drafts the voice check flags still come to Tim for approval.
 
 ## Tim's items
 
@@ -20,7 +19,7 @@ Started 2026-12-05.
 
 ## Waiting on a date (Claude checks)
 
-- [ ] **First article with the new art:** next publish day (Tue or Fri) after a draft is written.
+- [ ] **First automatic article with the new art:** Monday's draft goes out Tuesday; confirm the "Blog posted" email and the art.
 - [ ] **Jan 5, 2027:** the test Plus subscription ends; confirm the household drops back to free.
 - [ ] **First real sitter Pro trial:** the last paid path not yet proven with a real customer.
 
@@ -49,6 +48,8 @@ Started 2026-12-05.
 - Awin affiliate links (on hold per Tim, 2026-12-02)
 
 ## Done
+
+- [x] 2026-12-05 Blogs publish on their own, "Blog posted" email; flagged drafts still come for approval (2eb921b)
 
 - [x] 2026-12-03 Blog art drawn on Tim's Mac and built into the automatic blog (0fdb926)
 - [x] 2026-12-05 Late blog art alert email (721ceab)
