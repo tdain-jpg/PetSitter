@@ -89,6 +89,15 @@ def call(env, payload):
         raise RuntimeError(f"{payload.get('action')} -> HTTP {e.code} {e.read().decode()[:300]}")
 
 
+def report(env, ok, reason=""):
+    # The Mac's check-in, read by the cloud-side art-check alert. Best effort:
+    # if this fails the alert says the Mac went quiet, which is still true.
+    try:
+        call(env, {"action": "art-status", "ok": ok, "reason": str(reason)[:300]})
+    except Exception as err:
+        log("status report failed:", err)
+
+
 def upload(env, draft_id, name, path):
     data = base64.b64encode(open(path, "rb").read()).decode()
     call(env, {"action": "art-upload", "id": draft_id, "name": name, "base64": data})
@@ -425,13 +434,13 @@ def main():
         comfy_idle()
     except Exception as err:  # ComfyUI not running: try again next run
         log("ComfyUI not reachable, skipping:", err)
+        report(env, False, "The drawing software (ComfyUI) isn't running.")
         return
     payload = {"action": "art-queue"}
     if args[:1] == ["--id"]:
         payload["id"] = args[1]
     drafts = call(env, payload).get("drafts", [])
-    if not drafts:
-        return
+    problem = ""
     for d in drafts:
         outdir = os.path.join(CACHE, d["id"])
         try:
@@ -442,6 +451,8 @@ def main():
         except Exception as err:
             # Leave what was drawn in the cache; the next run resumes.
             log("FAILED", d["id"], err)
+            problem = f"Drawing failed: {err}"
+    report(env, not problem, problem)
 
 
 if __name__ == "__main__":

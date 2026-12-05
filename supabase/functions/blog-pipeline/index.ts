@@ -36,6 +36,10 @@
 //   petsitter/scripts/art/blog_art.py):
 //     art-queue  -> drafts (pending or approved) with no finished art yet
 //     art-upload -> { id, name, base64 } store one image in blog-art/<id>/
+//     art-status -> { ok, reason } the Mac's last check-in (mac-status.json)
+//   with the cron secret, also:
+//     art-check  -> email Tim when a draft has waited 2.5+ hours with no art,
+//                   saying why if the Mac told us (or that it went quiet)
 //   with the draft's token (no cron secret; called by /blog-review):
 //     review     -> { id, token } -> { title, status }
 //     decide     -> { id, token, decision: 'approve' | 'reject' }
@@ -78,6 +82,11 @@ const CAST: Record<string, string> = {
 };
 const CAST_NAMES = Object.keys(CAST);
 const ART_BUCKET = 'blog-art';
+const MAC_STATUS = 'mac-status.json';
+const ART_LATE_MS = 150 * 60 * 1000;
+// The Mac job runs every 30 minutes; silence for longer than this means it
+// is off, asleep, or the job stopped.
+const MAC_QUIET_MS = 75 * 60 * 1000;
 
 const SCENE = {
   type: 'object',
@@ -182,8 +191,44 @@ function escapeHtml(value: unknown): string {
     .replaceAll("'", '&#39;');
 }
 
-// Same rule as the site build: raw HTML in a draft is shown, never run.
-marked.use({ renderer: { html: ({ text }: { text: string }) => escapeHtml(text) } });
+// Same rules as the site build (petsitter/scripts/safe-markdown.js; keep the
+// two in step): raw HTML in a draft is shown, never run, and links and images
+// keep only safe URLs, so the approval email shows exactly what the site will.
+function urlScheme(href: string): string | null {
+  const decoded = href
+    .replace(/&#x([0-9a-f]+);?/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);?/g, (_, d) => String.fromCodePoint(Number(d)))
+    .replace(/&colon;/gi, ':')
+    .replace(/&tab;|&newline;/gi, '')
+    // deno-lint-ignore no-control-regex
+    .replace(/[\u0000- \u007f-\u009f]/g, '')
+    .toLowerCase();
+  const m = decoded.match(/^([a-z][a-z0-9+.-]*):/);
+  if (!m || /[/?#]/.test(decoded.slice(0, m[0].length - 1))) return null;
+  return m[1];
+}
+function safeUrl(href: string | null | undefined, allowed: string[]): string | null {
+  if (!href) return null;
+  const scheme = urlScheme(href);
+  return scheme === null || allowed.includes(scheme) ? href : null;
+}
+marked.use({
+  renderer: {
+    html: ({ text }: { text: string }) => escapeHtml(text),
+    // deno-lint-ignore no-explicit-any
+    link(this: any, { href, title, tokens }: { href: string; title?: string | null; tokens: unknown[] }) {
+      const text = this.parser.parseInline(tokens);
+      const url = safeUrl(href, ['http', 'https', 'mailto', 'tel']);
+      if (!url) return text;
+      return `<a href="${escapeHtml(url)}"${title ? ` title="${escapeHtml(title)}"` : ''}>${text}</a>`;
+    },
+    image({ href, title, text }: { href: string; title?: string | null; text: string }) {
+      const url = safeUrl(href, ['http', 'https']);
+      if (!url) return escapeHtml(text);
+      return `<img src="${escapeHtml(url)}" alt="${escapeHtml(text)}"${title ? ` title="${escapeHtml(title)}"` : ''}>`;
+    },
+  },
+});
 
 const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
@@ -596,7 +641,7 @@ async function artFiles(db: SupabaseClient, id: string, folder = ''): Promise<st
 // Drafts still waiting for art: pending or approved, with scenes, and no
 // manifest yet. `only` asks for one draft by id whatever its state (testing).
 async function artQueue(db: SupabaseClient, only: unknown) {
-  let query = db.from('blog_drafts').select('id, pillar, status, banner, social').order('created_at', { ascending: true });
+  let query = db.from('blog_drafts').select('id, pillar, status, created_at, banner, social').order('created_at', { ascending: true });
   query = typeof only === 'string' && /^[0-9a-f-]{36}$/.test(only) ? query.eq('id', only) : query.in('status', ['pending', 'approved']);
   const { data } = await query.limit(10);
   const out = [];
@@ -623,6 +668,36 @@ async function finishedArt(db: SupabaseClient, id: string): Promise<Record<strin
     if (item.signedUrl && item.path) out[item.path.split('/').pop()!] = item.signedUrl;
   }
   return Object.keys(out).length ? out : null;
+}
+
+// Drafts that should have pictures by now and don't. Runs from the schedule
+// (3 hours after a draft is written, and 1 hour before publishing), so at most
+// two emails per draft. A Mac-side alert could not cover a Mac that is off.
+async function artCheck(db: SupabaseClient, mail: Mailer) {
+  const late = (await artQueue(db, null)).filter(
+    (d) => Date.now() - new Date((d as { created_at: string }).created_at).getTime() > ART_LATE_MS
+  );
+  if (!late.length) return { late: 0 };
+
+  let why = "Your Mac hasn't checked in at all. Check that it is on and the art job is installed.";
+  const { data } = await db.storage.from(ART_BUCKET).download(MAC_STATUS);
+  if (data) {
+    const st = JSON.parse(await data.text()) as { at: string; ok: boolean; reason: string };
+    const ago = Date.now() - new Date(st.at).getTime();
+    const when = new Date(st.at).toLocaleString('en-US', { timeZone: 'America/Chicago', dateStyle: 'medium', timeStyle: 'short' });
+    if (ago > MAC_QUIET_MS) why = `Your Mac last checked in ${when} (Central). It is probably off or asleep.`;
+    else if (!st.ok) why = `Your Mac reported a problem at ${when} (Central): ${st.reason}`;
+    else why = `Your Mac checked in at ${when} (Central) with no error, so it may still be drawing. If this repeats, look at the log on the Mac.`;
+  }
+
+  const list = late
+    .map((d) => `<li>${escapeHtml((d as { banner?: { headline?: string } }).banner?.headline ?? d.id)} (${escapeHtml(String(d.status))})</li>`)
+    .join('');
+  const body = `<p style="margin:0 0 14px;">${escapeHtml(why)}</p>
+<ul style="margin:0 0 14px;padding-left:20px;">${list}</ul>
+<p style="margin:0;color:#5C6B7A;">Nothing is lost. If the pictures aren't ready by publish time, the article goes out with plain text cards instead. Log on the Mac: ~/Library/Logs/pawstructions-blog-art.log</p>`;
+  await sendEmail(mail, 'Blog art not ready', shell('Blog pictures are late', body));
+  return { late: late.length };
 }
 
 async function clearArt(db: SupabaseClient, id: string) {
@@ -765,13 +840,21 @@ Deno.serve(async (req) => {
 
   // The art job on Tim's Mac. Its own secret, so the Mac never holds the
   // schedule's CRON_SECRET, and it can only read drafts and add images.
-  if (action === 'art-queue' || action === 'art-upload') {
+  if (action === 'art-queue' || action === 'art-upload' || action === 'art-status') {
     const artSecret = Deno.env.get('BLOG_ART_SECRET');
     if (!artSecret || !timingSafeEqual(req.headers.get('x-art-secret') ?? '', artSecret)) {
       return json(401, { error: 'unauthorized' });
     }
     try {
       if (action === 'art-queue') return json(200, { drafts: await artQueue(db, body.id) });
+      if (action === 'art-status') {
+        const status = { at: new Date().toISOString(), ok: body.ok === true, reason: String(body.reason ?? '').slice(0, 300) };
+        const { error } = await db.storage
+          .from(ART_BUCKET)
+          .upload(MAC_STATUS, new TextEncoder().encode(JSON.stringify(status)), { contentType: 'application/json', upsert: true });
+        if (error) throw new Error(`status: ${error.message}`);
+        return json(200, { ok: true });
+      }
       const id = String(body.id ?? '');
       const name = String(body.name ?? '');
       if (!/^[0-9a-f-]{36}$/.test(id) || !/^(raw|final)\/[a-z0-9-]+\.(jpg|png)$|^manifest\.json$/.test(name)) {
@@ -796,6 +879,7 @@ Deno.serve(async (req) => {
 
   try {
     if (action === 'research') return json(200, await research(db, anthropic));
+    if (action === 'art-check') return json(200, await artCheck(db, mail));
     if (action === 'draft') return json(200, await draft(db, anthropic, mail));
 
     // Re-send the approval email for drafts still waiting on a decision, e.g.

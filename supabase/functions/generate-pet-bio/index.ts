@@ -121,19 +121,11 @@ Deno.serve(async (req) => {
   const user = userData?.user;
   if (userError || !user) return json(401, { error: 'unauthorized' });
 
-  // The daily ceiling, counted from the usage log (0041), which users can
-  // write their own rows to but never read; so the count and the record are
-  // both made here with the service role.
-  const service = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!serviceKey) return json(500, { error: 'internal' });
+  const service = createClient(Deno.env.get('SUPABASE_URL')!, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const { count } = await service
-    .from('app_events')
-    .select('id', { count: 'exact', head: true })
-    .eq('user_id', user.id)
-    .eq('event', 'pet_bio_generated')
-    .gte('created_at', new Date(Date.now() - 24 * 3600 * 1000).toISOString());
-  if ((count ?? 0) >= BIOS_PER_DAY) return json(429, { error: 'daily_limit' });
 
   // Read through the caller's own session, so household RLS decides whether
   // they may see this pet at all. A pet they cannot see is simply not found.
@@ -146,6 +138,31 @@ Deno.serve(async (req) => {
 
   const anthropicKey = Deno.env.get('ANTHROPIC_API_KEY');
   if (!anthropicKey) return json(503, { error: 'ai_not_configured' });
+
+  // The daily ceiling, counted in the usage log (0041). The slot is claimed
+  // BEFORE the paid call, in one locked count-and-insert (0055), so requests
+  // sent at the same moment queue up and each sees the ones before it. It used
+  // to be recorded after the call, which let every request that started during
+  // a generation through (security audit 2026-12-03). Fail closed: a ceiling
+  // we cannot record is one we cannot enforce.
+  const { data: slot, error: slotError } = await service.rpc('claim_ai_event', {
+    p_user: user.id,
+    p_event: 'pet_bio_generated',
+    p_limit: BIOS_PER_DAY,
+    p_window: '24 hours',
+    p_props: { tone },
+  });
+  if (slotError) {
+    console.error(`bio slot claim failed: ${slotError.message}`);
+    return json(500, { error: 'internal' });
+  }
+  if (slot == null) return json(429, { error: 'daily_limit' });
+  // Only for a call that never reached the model. A refusal or truncation was
+  // billed, so it keeps its slot.
+  const releaseSlot = async () => {
+    const { error } = await service.from('app_events').delete().eq('id', slot);
+    if (error) console.error(`bio slot ${slot} not released: ${error.message}`);
+  };
 
   const anthropic = new Anthropic({ apiKey: anthropicKey });
   let message: Anthropic.Beta.BetaMessage;
@@ -160,6 +177,7 @@ Deno.serve(async (req) => {
     } as Anthropic.Beta.Messages.MessageCreateParamsNonStreaming);
   } catch (err) {
     console.error(`claude request failed: ${(err instanceof Error ? err.message : String(err)).slice(0, 500)}`);
+    await releaseSlot();
     return json(502, { error: 'ai_failed' });
   }
   if (message.stop_reason === 'refusal' || message.stop_reason === 'max_tokens') {
@@ -174,7 +192,7 @@ Deno.serve(async (req) => {
       .trim()
   ).replace(/^["“]|["”]$/g, '');
   if (!bio) return json(502, { error: 'ai_failed' });
-  // Counts toward the daily ceiling and shows in the admin Usage tab.
-  await service.from('app_events').insert({ user_id: user.id, event: 'pet_bio_generated', props: { tone } });
+  // The claimed slot is the usage record: it counts toward the ceiling and
+  // shows in the admin Usage tab.
   return json(200, { bio: bio.slice(0, 2000) });
 });

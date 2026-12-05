@@ -1,8 +1,9 @@
 // Edge Function: stripe-webhook
 //
-// Receives Stripe events, grants Crown when a $5 one-time Checkout payment
-// completes, and takes it back when that payment is reversed. Called ONLY by
-// Stripe — never by the client, never by the app.
+// Receives Stripe events: Plus and sitter subscriptions, and refunds or lost
+// disputes of past Crown purchases (which take Crown back). Crown is no longer
+// sold, so nothing here grants it any more. Called ONLY by Stripe, never by the
+// client or the app.
 //
 // DEPLOYMENT NOTE: deploy with JWT verification DISABLED
 // (supabase functions deploy stripe-webhook --no-verify-jwt, or
@@ -24,7 +25,9 @@
 //   503 { error: 'not_configured' }     STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET unset
 //
 // EVENTS HANDLED
-//   checkout.session.completed / .async_payment_succeeded  → grant_crown
+//   customer.subscription.* / invoice.*                    → Plus or sitter plan
+//   checkout.session.* (subscription mode)                 → promo code record
+//   checkout.session.* (any other mode)                    → 200, ignored, logged
 //   charge.refunded (full) / charge.dispute.closed (lost)  → revoke_crown
 //   anything else                                          → 200, ignored
 //
@@ -50,24 +53,9 @@
 // provider. The synchronous constructEvent() reaches for Node's crypto module
 // and throws on Edge, so every real event would fail signature verification.
 //
-// DEPENDENCY on migration 0012 — grant_crown must exist with this exact
-// signature. PostgREST resolves an RPC BY ARGUMENT NAME, so a renamed parameter
-// is not a type error, it is PGRST202 "could not find the function":
-//   grant_crown(p_household uuid,
-//               p_source    text,
-//               p_event     text,
-//               p_session   text default null,
-//               p_amount    int  default null,
-//               p_currency  text default null) returns boolean
-// It inserts crown_purchases (stripe_event_id UNIQUE — that uniqueness is the
-// idempotency key that makes Stripe's retries a no-op), sets crown_until to the
-// permanent sentinel with crown_source = p_source, and returns false instead of
-// raising when p_event was already recorded.
-//
-// p_source is the caller's to state, and this file always passes 'stripe'. It
-// is a parameter rather than a constant inside grant_crown because the same
-// function records founder and promo grants, which are exactly the grants a
-// refund must NOT be assumed against.
+// grant_crown (migration 0012) is no longer called from here: Crown sales
+// ended, and the grant path was removed after the 2026-12-03 security audit.
+// Its rows in crown_purchases are still what handleReversal unwinds.
 //
 // DEPENDENCY on migration 0013 — revoke_crown, same argument-name discipline:
 //   revoke_crown(p_household uuid,
@@ -691,95 +679,24 @@ Deno.serve(async (req) => {
     return await handleReversal(event, stripe);
   }
 
-  // checkout.session.completed fires as soon as Checkout finishes, which for a
-  // delayed payment method (some bank debits) can be BEFORE the money is
-  // captured — hence the payment_status gate. async_payment_succeeded is the
-  // later "it actually cleared" event for exactly those sessions, and carries
-  // the same session object, so both routes into the same handling.
+  // Crown is no longer sold (create-checkout-session was deleted in 9956b28),
+  // so a completed checkout that is not a subscription grants nothing. This
+  // used to call grant_crown for ANY non-subscription session carrying a
+  // household id, with no product, price or amount check, so a Payment Link or
+  // any other checkout on the account could have minted lifetime Plus for a
+  // household of the buyer's choosing (security audit 2026-12-03). Past Crown
+  // purchases are still honoured: they live in crown_purchases, and their
+  // refunds and disputes are handled above.
   if (
-    event.type !== 'checkout.session.completed' &&
-    event.type !== 'checkout.session.async_payment_succeeded'
+    event.type === 'checkout.session.completed' ||
+    event.type === 'checkout.session.async_payment_succeeded'
   ) {
-    return json(200, { received: true, ignored: event.type });
-  }
-
-  const session = event.data.object as Stripe.Checkout.Session;
-
-  // 'no_payment_required' is a completed checkout whose total a 100% promotion
-  // code brought to $0 (codes are issued from the Stripe dashboard). It has no
-  // PaymentIntent and nothing will ever "clear", so it is as final as 'paid';
-  // grant_crown records it with amount 0 so the comp shows in the ledger.
-  if (session.payment_status !== 'paid' && session.payment_status !== 'no_payment_required') {
-    // Not a failure: the async_payment_succeeded event will arrive when (and
-    // if) the payment clears, and that is when Crown gets granted.
-    console.log(
-      `event ${event.id}: session ${session.id} not paid yet (${session.payment_status}) — waiting`
+    const session = event.data.object as Stripe.Checkout.Session;
+    console.warn(
+      `event ${event.id}: ${session.mode} checkout ${session.id} completed, but no product here is sold that way; nothing granted`
     );
-    return json(200, { received: true, pending: true });
+    return json(200, { received: true, ignored: `${event.type} (${session.mode})` });
   }
 
-  // The household id is OUR value round-tripped through Stripe: it was set by
-  // create-checkout-session after a membership check, and the signature above
-  // proves this is Stripe handing it back. It is not attacker-supplied.
-  const householdId =
-    session.client_reference_id ??
-    (typeof session.metadata?.household_id === 'string'
-      ? session.metadata.household_id
-      : null);
-
-  if (!householdId || !UUID_RE.test(householdId)) {
-    // A session created outside our checkout flow (a dashboard test payment, a
-    // manual comp) has no household attached. Retrying will never attach one,
-    // so acknowledge it and surface it for a human.
-    console.error(
-      `event ${event.id}: session ${session.id} has no usable household id — not granting`
-    );
-    return json(200, { received: true, ignored: 'no_household' });
-  }
-
-  const supabase = serviceClient();
-
-  // Idempotency lives in the database, not here: grant_crown records the event
-  // id under a UNIQUE constraint, so Stripe's at-least-once delivery (and the
-  // completed → async_payment_succeeded pair for delayed methods) collapses to
-  // one grant. Crown is permanent, so a duplicate would be harmless anyway —
-  // the crown_purchases ledger is what must not double-count.
-  //
-  // Argument names must match 0012's parameter names exactly; PostgREST picks
-  // the overload by name, so a near-miss is a PGRST202, not a coercion.
-  const { error: grantError } = await supabase.rpc('grant_crown', {
-    p_household: householdId,
-    p_source: 'stripe',
-    p_event: event.id,
-    p_session: session.id,
-    p_amount: session.amount_total ?? null,
-    p_currency: session.currency ?? null,
-  });
-  if (grantError) {
-    // 23503 is the one grant failure a retry can never clear: the ledger insert
-    // hit the household_id foreign key because the household (or the account
-    // behind it) was deleted between checkout and this delivery. Answering 500
-    // would have Stripe redeliver for ~3 days and still fail. So: 200, and a log
-    // a human cannot miss — the customer was charged for an entitlement that
-    // can never land, and owed a refund nobody else is going to notice.
-    if (grantError.code === '23503') {
-      console.error(
-        `MANUAL REFUND NEEDED — event ${event.id}: session ${session.id} was paid, ` +
-          `but household ${householdId} no longer exists and Crown cannot be granted`
-      );
-      return json(200, { received: true, ignored: 'household_gone' });
-    }
-    // Everything else gets a 500 on purpose: the customer has paid and is owed
-    // the entitlement, so we want Stripe to keep retrying. A PGRST202 here means
-    // 0012 has not been applied, or its argument NAMES drifted from the block at
-    // the top of this file — fix that and the retries will settle it.
-    console.error(
-      `event ${event.id}: grant_crown failed for household ${householdId}: ${grantError.message}`
-    );
-    return json(500, { error: 'internal' });
-  }
-
-  console.log(`event ${event.id}: crown granted to household ${householdId}`);
-  await recordPromoRedemption(stripe, session, 'crown');
-  return json(200, { received: true, granted: true });
+  return json(200, { received: true, ignored: event.type });
 });

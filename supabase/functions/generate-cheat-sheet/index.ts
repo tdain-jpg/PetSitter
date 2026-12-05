@@ -107,12 +107,13 @@
 //   billed. The per-guide marker narrowed nothing there, because it is written
 //   at the end too. The insert now happens BEFORE the Anthropic call and is DELETED again
 //   if the call fails, so an in-flight generation is visible to every other
-//   request's count while costing a failed one nothing. What is left is the few
-//   milliseconds between the count read and the claim insert — two requests can
-//   still both read 7 and both claim — so the slack is "requests that overlapped
-//   by a millisecond", not "everything that started during a ten-second
-//   generation". Closing that last sliver needs a lock or a constraint the
-//   rolling count cannot express; at 8 an hour it is not worth one.
+//   request's count while costing a failed one nothing. The count and the insert
+//   are one locked step (claim_free_generation, 0055): a per-user advisory lock
+//   makes concurrent requests queue, so each counts the claims before it. The
+//   gap between a separate count read and insert was once judged "a
+//   millisecond, not worth a lock", but a script can aim a burst at exactly that
+//   gap, and the 2026-12-03 security audit got 2-5x the hourly limit through it.
+//   The read below remains only to tell a refused user how long to wait.
 //
 //   WHAT A CLAIM COSTS IF THE PROCESS DIES. Between the claim and its release
 //   the function can be killed outright — crash, wall-clock timeout, isolate
@@ -911,8 +912,7 @@ Deno.serve(async (req) => {
     // exit below that produces no usable sheet — so the burst is bounded by the
     // ceiling instead of by how long a generation takes, and a failure still
     // costs the user nothing. The header covers what this does not fix: the
-    // millisecond gap between the count and this insert, and the row that leaks
-    // if the function is killed before it can be released.
+    // row that leaks if the function is killed before it can be released.
     //
     // Independent of the per-guide stamp at the end of this file, deliberately:
     // the loser of that compare-and-swap race made a full-price call too, so
@@ -922,15 +922,29 @@ Deno.serve(async (req) => {
     // household_id and guide_id are diagnostics only (0014 keeps them FK-free,
     // so a later delete of either cannot take this row with it); user_id is the
     // only column the count reads.
-    const { data: claim, error: claimError } = await admin
-      .from('ai_free_generations')
-      .insert({
-        user_id: userId,
-        household_id: guide.household_id,
-        guide_id: guide.id,
-      })
-      .select('id')
-      .single();
+    //
+    // claim_free_generation (0055) re-counts both windows under a per-user lock
+    // and inserts only if there is still room, so the read above cannot be
+    // raced: it only computes the wait for a refusal.
+    const { data: claim, error: claimError } = await admin.rpc('claim_free_generation', {
+      p_user: userId,
+      p_household: guide.household_id,
+      p_guide: guide.id,
+      p_burst_limit: FREE_BURST_LIMIT,
+      p_burst_window: `${FREE_BURST_WINDOW_MS / 1000} seconds`,
+      p_daily_limit: FREE_DAILY_LIMIT,
+      p_daily_window: `${FREE_DAILY_WINDOW_MS / 1000} seconds`,
+    });
+    if (!claimError && claim == null) {
+      // Lost a race with this user's own concurrent requests: they took the
+      // last slots between the read above and the locked claim.
+      console.warn(`free-tier ceiling hit (concurrent) for user ${userId}`);
+      return json(429, {
+        error: 'free_limit_reached',
+        retry_after_minutes: 60,
+        message: `You've made a lot of cheat sheets in a short time. Please try again in about 60 minutes.`,
+      });
+    }
     if (claimError || !claim) {
       // Fail CLOSED. Unlike the old write site this one is BEFORE the spend, so
       // 500 is honest here — nothing has been generated to lie about. A ceiling
@@ -941,7 +955,7 @@ Deno.serve(async (req) => {
       );
       return json(500, { error: 'internal' });
     }
-    claimId = claim.id as string;
+    claimId = claim as string;
 
     watermark = true;
   }

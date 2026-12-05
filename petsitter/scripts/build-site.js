@@ -51,16 +51,11 @@ const TRIAL = PRICING.pro.trialDays;
 // their first trips too.
 const OWNER_PITCH = `Pawstructions is free for pet owners, live check-ins and photos included on ${TRIPS} trips a year. Plus covers every trip and unlimited fridge cheat sheets for $${PRICING.plus.month} a month.`;
 
-// Posts are drafted by a model before Tim approves them. Raw HTML in the
-// Markdown is shown as text, never executed: a stray <script> or onerror=
-// must not run on pawstructions.com, where the app's session lives.
-marked.use({
-  renderer: {
-    html({ text }) {
-      return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    },
-  },
-});
+// Posts are drafted by a model before Tim approves them. Nothing in them may
+// run script on pawstructions.com, where the app's session lives: raw HTML is
+// shown as text, and links and images are limited to safe URLs. See
+// safe-markdown.js.
+marked.use({ renderer: require('./safe-markdown').renderer });
 
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');

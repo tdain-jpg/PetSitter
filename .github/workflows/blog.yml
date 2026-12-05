@@ -8,6 +8,9 @@ name: Blog schedule
 #   * publish  - Tuesday and Friday: commit the oldest approved draft (which
 #                makes Cloudflare Pages rebuild the site) and email the
 #                Facebook posts with their images
+#   * art-check - 17:00 UTC Monday and Thursday (3 hours after drafting) and
+#                13:00 UTC Tuesday and Friday (1 hour before publishing):
+#                email Tim if the Mac's art job hasn't drawn a draft's pictures
 # A draft approved Monday goes live Tuesday; one approved later waits for the
 # next publish day. Nothing is published without an approval.
 #
@@ -26,12 +29,14 @@ on:
     - cron: '0 14 * * 0'   # research, Sunday
     - cron: '0 14 * * 1,4' # draft, Monday and Thursday
     - cron: '0 14 * * 2,5' # publish, Tuesday and Friday
+    - cron: '0 17 * * 1,4' # art-check, after drafting
+    - cron: '0 13 * * 2,5' # art-check, before publishing
   workflow_dispatch:
     inputs:
       step:
         description: Which step to run
         type: choice
-        options: [research, draft, redraft, resend, publish]
+        options: [research, draft, redraft, resend, publish, art-check]
         default: draft
 
 concurrency:
@@ -72,6 +77,23 @@ jobs:
             -d '{"action":"draft"}') || http=000
           echo "draft: HTTP ${http} $(cat /tmp/out.json 2>/dev/null)"
           [ "${http}" = "200" ] || { echo "::error::draft failed with HTTP ${http}"; exit 1; }
+
+  art-check:
+    if: github.event.schedule == '0 17 * * 1,4' || github.event.schedule == '0 13 * * 2,5' || inputs.step == 'art-check'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Email if a draft's pictures are late
+        env:
+          CRON_SECRET: ${{ secrets.NOTIFY_CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          http=$(curl -s --max-time 120 -o /tmp/out.json -w '%{http_code}' -X POST \
+            'https://hitivpxzlajymxwtzmam.supabase.co/functions/v1/blog-pipeline' \
+            -H "x-cron-secret: ${CRON_SECRET}" -H 'Content-Type: application/json' \
+            -d '{"action":"art-check"}') || http=000
+          echo "art-check: HTTP ${http} $(cat /tmp/out.json 2>/dev/null)"
+          [ "${http}" = "200" ] || { echo "::error::art-check failed with HTTP ${http}"; exit 1; }
 
   resend:
     # Manual only. resend: re-email approval links for drafts still waiting
