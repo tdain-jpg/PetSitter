@@ -1,9 +1,14 @@
 // Edge Function: blog-pipeline
 //
-// Researches topics, drafts blog articles with their Facebook posts, and runs
-// Tim's approval step. Driven by the GitHub Actions schedule in
-// .github/workflows/blog.yml; Tim approves from an email, through the static
-// page at pawstructions.com/blog-review.
+// Researches topics, drafts blog articles with their Facebook posts, and
+// publishes them. Driven by the GitHub Actions schedule in
+// .github/workflows/blog.yml.
+//
+// Since 2026-12-05 (Tim's call: "the blogs are good") a draft that passes the
+// voice check is approved as soon as it is written and goes out on the next
+// publish day, and Tim gets a "Blog posted" email when it is live. A draft the
+// voice check flags is held and emailed to Tim for approval as before,
+// through the static page at pawstructions.com/blog-review.
 //
 // Everything here runs on Pawstructions' own accounts: its Supabase project,
 // its ANTHROPIC_API_KEY, its Brevo sender. Pawstructions is a separate
@@ -603,6 +608,10 @@ async function draft(db: SupabaseClient, anthropic: Anthropic, mail: Mailer) {
   const result = await writeArticle(anthropic, topic);
 
   const slug = await uniqueSlug(db, slugify(result.slug) ? result.slug : result.title);
+  // Clean drafts publish on their own; a draft the voice check flags waits for
+  // Tim, so a drifting model cannot put words on the site he would not say.
+  const flags = voiceFlags(result);
+  const auto = flags.length === 0;
 
   const token = randomToken();
   const { data: row, error } = await db
@@ -619,6 +628,7 @@ async function draft(db: SupabaseClient, anthropic: Anthropic, mail: Mailer) {
       banner: result.banner,
       social: result.social.slice(0, 5),
       token_hash: await sha256(token),
+      ...(auto ? { status: 'approved', decided_at: new Date().toISOString() } : {}),
     })
     .select('id')
     .single();
@@ -626,8 +636,8 @@ async function draft(db: SupabaseClient, anthropic: Anthropic, mail: Mailer) {
   await db.from('blog_topics').update({ status: 'drafted' }).eq('id', topic.id);
 
   const waiting = await countWaiting(db);
-  await sendApprovalEmail(mail, row.id, token, { ...result, slug, pillar: topic.pillar }, waiting);
-  return { id: row.id, slug, words: wordCount(result.body), waiting };
+  if (!auto) await sendApprovalEmail(mail, row.id, token, { ...result, slug, pillar: topic.pillar }, waiting);
+  return { id: row.id, slug, words: wordCount(result.body), waiting, auto_approved: auto, flags };
 }
 
 // ----------------------------------------------------------------------------
@@ -970,11 +980,11 @@ Deno.serve(async (req) => {
         await db.from('blog_drafts').update({ status: 'published', published_at: now }).eq('id', id);
         if (row.topic_id) await db.from('blog_topics').update({ status: 'used', used_at: now }).eq('id', row.topic_id);
       }
-      const intro = `<p><a href="${escapeHtml(url)}">${escapeHtml(url)}</a> goes live in a few minutes.</p>
+      const intro = `<p>Your new article is posted. It will be live at <a href="${escapeHtml(url)}">${escapeHtml(url)}</a> in a few minutes.</p>
 <p>Below are this week's Facebook posts. The images are attached, named by post number. For each one: in Meta Business Suite, create a post on the Pawstructions Page, add the image(s), paste the caption, schedule it for the day shown (day 0 is today), and after it posts, add the first comment with the link.</p>`;
       await sendEmail(
         mail,
-        `Live: ${row.title} (Facebook posts inside)`,
+        `Blog posted: ${row.title}`,
         shell(escapeHtml(row.title), intro + socialPreview(row.social as Draft['social'], url)),
         images.slice(0, 20).map((img) => ({ name: img.name, content: img.base64 }))
       );

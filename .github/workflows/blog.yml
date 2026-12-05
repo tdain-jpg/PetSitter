@@ -4,15 +4,16 @@ name: Blog schedule
 # all at 14:00 UTC (8am in Minnesota in winter, 9am in summer):
 #   * research - Sunday: read pet-travel news and blogs, add topics
 #   * draft    - Monday and Thursday: write one article plus its Facebook
-#                posts and email it for approval
+#                posts. A draft that passes the voice check is approved
+#                automatically; a flagged one is emailed to Tim for approval
 #   * publish  - Tuesday and Friday: commit the oldest approved draft (which
 #                makes Cloudflare Pages rebuild the site) and email the
 #                Facebook posts with their images
 #   * art-check - 17:00 UTC Monday and Thursday (3 hours after drafting) and
 #                13:00 UTC Tuesday and Friday (1 hour before publishing):
 #                email Tim if the Mac's art job hasn't drawn a draft's pictures
-# A draft approved Monday goes live Tuesday; one approved later waits for the
-# next publish day. Nothing is published without an approval.
+# A Monday draft goes live Tuesday and a Thursday draft on Friday. Tim gets a
+# "Blog posted" email with the Facebook posts when each one is live.
 #
 # A manual run (Actions tab -> Blog schedule -> Run workflow) does whichever
 # step is picked.
@@ -66,7 +67,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Draft an article and email it for approval
+      - name: Draft an article (auto-approved unless the voice check flags it)
         env:
           CRON_SECRET: ${{ secrets.NOTIFY_CRON_SECRET }}
         run: |
